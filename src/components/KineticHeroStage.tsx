@@ -354,14 +354,14 @@ export default function KineticHeroStage({ children }: KineticHeroStageProps) {
                 }`}
               />
 
-              {/* Yash's Photo (photo.jpg) clipped by Organic Blob Shape */}
+              {/* Yash's Photo (pic.png) clipped by Organic Blob Shape */}
               <image
-                href="/photo.jpg"
+                href="/pic.png"
                 x="-15"
-                y="-12"
+                y="-78"
                 width="230"
-                height="230"
-                preserveAspectRatio="xMidYMin slice"
+                height="409"
+                preserveAspectRatio="xMidYMid slice"
                 clipPath="url(#blobClip)"
               />
 

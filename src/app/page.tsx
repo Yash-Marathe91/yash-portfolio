@@ -71,6 +71,80 @@ const MicrosoftIcon = ({ className }: { className?: string }) => (
     <path d="M0 0h11.408v11.408H0zm12.592 0H24v11.408H12.592zM0 12.592h11.408V24H0zm12.592 0H24V24H12.592z" />
   </svg>
 );
+
+function getMilestoneProjects(item: any, allProjects: any[]) {
+  const issuerLower = (item.issuer || '').toLowerCase();
+  const titleLower = (item.title || '').toLowerCase();
+  
+  if (issuerLower.includes('codealpha') || titleLower.includes('codealpha')) {
+    const found = allProjects.filter(p => 
+      p.id?.toLowerCase().includes('codealpha') || p.title?.toLowerCase().includes('codealpha')
+    );
+    if (found.length > 0) return found;
+    return [{
+      title: 'CodeAlpha Python Internship Projects',
+      description: 'Engineered Python utilities, automation pipelines, and core programming modules as part of the virtual internship program.',
+      stack: ['Python', 'Automation', 'Data Structures', 'Git'],
+      github: 'https://github.com/Yash-Marathe91/CodeAlpha_Internship'
+    }];
+  }
+
+  if (issuerLower.includes('xylofy') || titleLower.includes('xylofy') || issuerLower.includes('data science') || titleLower.includes('data science')) {
+    const found = allProjects.filter(p => 
+      ['sales-forecasting-demand-intelligence', 'employee-attrition-prediction', 'house-price-prediction'].includes(p.id)
+    );
+    if (found.length > 0) return found;
+    return [
+      {
+        title: 'Sales Forecasting & Demand Intelligence',
+        description: 'End-to-end data analytics and predictive machine learning models forecasting enterprise product demand.',
+        stack: ['Python', 'Machine Learning', 'Pandas', 'Scikit-Learn'],
+        github: 'https://github.com/Yash-Marathe91/Sales-Forecasting-Demand-Intelligence'
+      },
+      {
+        title: 'Employee Attrition Prediction System',
+        description: 'Statistical modeling and supervised classification identifying attrition risk factors across workforce datasets.',
+        stack: ['Python', 'Scikit-Learn', 'Feature Engineering'],
+        github: 'https://github.com/Yash-Marathe91/Employee-Attrition-Prediction'
+      }
+    ];
+  }
+
+  if (issuerLower.includes('zidio') || titleLower.includes('zidio')) {
+    return [
+      {
+        title: 'Construction ERP System',
+        description: 'Comprehensive enterprise management system with multi-module inventory tracking, analytics, and role-based access.',
+        stack: ['Java', 'React', 'Next.js', 'TypeScript', 'REST APIs'],
+        github: 'https://github.com/Yash-Marathe91/construction-erp-system',
+        demo: 'https://construction-erp-system.vercel.app/'
+      },
+      {
+        title: 'Java Full Stack Architecture & Services',
+        description: 'Backend microservices, algorithmic problem solutions, and data persistence layers built during the internship.',
+        stack: ['Java', 'Spring Boot', 'SQL', 'Algorithms'],
+        github: 'https://github.com/Yash-Marathe91/LeetCode-Solutions'
+      }
+    ];
+  }
+
+  if (issuerLower.includes('girlscript') || issuerLower.includes('gssoc') || titleLower.includes('open source')) {
+    return [
+      {
+        title: 'GSSoC Open Source Codebases (HerFlow & Career Pilot)',
+        description: 'Contributed core features, UI architecture components, and bug fixes to multi-repository open-source web ecosystems.',
+        stack: ['Next.js', 'TypeScript', 'Open Source', 'GitHub CI/CD'],
+        github: 'https://github.com/Yash-Marathe91',
+        demo: 'https://gssoc.girlscript.org/profile/6991c419-a093-44d4-a60f-4f1973437599'
+      }
+    ];
+  }
+
+  return allProjects.filter(p => 
+    p.description?.toLowerCase().includes(issuerLower) || 
+    p.title?.toLowerCase().includes(issuerLower)
+  );
+}
 import { createClient } from '@/lib/supabase/server';
 
 export default async function Home() {
@@ -281,7 +355,13 @@ export default async function Home() {
 
           <div className="flex flex-col gap-8">
             {achievements.filter(a => ['Open Source', 'Internship'].includes(a.type)).map((item) => (
-              <ExpandableMilestone key={item.id} item={item as any} />
+              <ExpandableMilestone 
+                key={item.id} 
+                item={{
+                  ...item,
+                  projects: getMilestoneProjects(item, projects)
+                } as any} 
+              />
             ))}
           </div>
         </Reveal>
@@ -295,7 +375,7 @@ export default async function Home() {
             <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl uppercase break-words hyphens-auto">Certifications & Awards</h2>
           </div>
         </Reveal>
-        <Certificates3DSlider certificates={achievements.filter(a => !['Open Source', 'Internship'].includes(a.type))} />
+        <Certificates3DSlider certificates={achievements.filter(a => Boolean(a.image))} />
       </section>
 
       {/* Contact Section */}

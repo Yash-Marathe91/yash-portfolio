@@ -3,11 +3,20 @@
 #slider-wrapp {
   width: 100%;
   max-width: 900px;
-  height: 500px; /* fixed height to avoid jumping */
+  height: 500px;
   margin: 0 auto;
   text-align: center;
   position: relative;
   overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+#slider-wrapp.is-dragging,
+#slider-wrapp.is-dragging * {
+  cursor: grabbing !important;
 }
 
 #slider {
@@ -15,6 +24,7 @@
   height: auto;
   position: absolute;
   top: 50px;
+  transition: transform 0.4s ease;
 }
 
 #slider .slide {
@@ -27,18 +37,27 @@
   transition: all 0.5s ease;
   transform: perspective(1300px) translate3d(0px, -130px, -500px);
   background: white;
-  border-radius: 5px;
+  border-radius: 6px;
   overflow: hidden;
   z-index: 10;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform, opacity;
 }
 
 #slider .slide img {
   padding: 3px;
   background: #FFFFFF;
-  border-radius: 3px;
+  border-radius: 4px;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* Base flat offsets */
@@ -59,38 +78,100 @@
 #slider.transfomer .slide:nth-last-child(2) { transform: perspective(1300px) translate3d(0px, 65px, 110px); }
 #slider.transfomer .slide:nth-last-child(1) { transform: perspective(1300px) translate3d(0px, 100px, 190px); }
 
-/* _3D */
-#slider._3D .slide {
-  box-shadow: -50px 10px 50px -15px rgba(0,0,0,0.3);
-  transform: perspective(1300px) rotateY(30deg) translate3d(440px, -230px, -1950px);
-  opacity: 0;
+/* Desktop 3D Mode */
+@media (min-width: 769px) {
+  #slider._3D .slide {
+    box-shadow: -50px 10px 50px -15px rgba(0,0,0,0.3);
+    transform: perspective(1300px) rotateY(30deg) translate3d(440px, -230px, -1950px);
+    opacity: 0;
+  }
+
+  #slider._3D .slide:nth-last-child(1) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, 20px, 0px); opacity: 1; }
+  #slider._3D .slide:nth-last-child(2) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -40px, -200px); opacity: 1; }
+  #slider._3D .slide:nth-last-child(3) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -100px, -400px); opacity: 1; }
+  #slider._3D .slide:nth-last-child(4) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -160px, -600px); opacity: 1; }
+  #slider._3D .slide:nth-last-child(5) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -175px, -800px); opacity: 1; }
+  #slider._3D .slide:nth-last-child(6) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -190px, -1000px); opacity: 1; }
+  #slider._3D .slide:nth-last-child(7) { transform: perspective(1300px) rotateY(30deg) translate3d(460px, -200px, -1200px); opacity: 1; }
+  #slider._3D .slide:nth-last-child(8) { transform: perspective(1300px) rotateY(30deg) translate3d(450px, -210px, -1450px); opacity: 1; }
+  #slider._3D .slide:nth-last-child(9) { transform: perspective(1300px) rotateY(30deg) translate3d(430px, -220px, -1700px); opacity: 0.5; }
+
+  #slider._3D .slide.active {
+    opacity: 0 !important;
+    transform: perspective(1300px) rotateX(0deg) rotateY(35deg) rotateZ(0deg) scale3d(1, 1, 1) translate3d(515px, 100px, 300px) !important;
+  }
+
+  #slider._3D.transfomer .slide:nth-last-child(2) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, 20px, 0px); opacity: 1; }
+  #slider._3D.transfomer .slide:nth-last-child(3) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -40px, -200px); opacity: 1; }
+  #slider._3D.transfomer .slide:nth-last-child(4) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -100px, -400px); opacity: 1; }
+  #slider._3D.transfomer .slide:nth-last-child(5) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -160px, -600px); opacity: 1; }
+  #slider._3D.transfomer .slide:nth-last-child(6) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -175px, -800px); opacity: 1; }
+  #slider._3D.transfomer .slide:nth-last-child(7) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -190px, -1000px); opacity: 1; }
+  #slider._3D.transfomer .slide:nth-last-child(8) { transform: perspective(1300px) rotateY(30deg) translate3d(460px, -200px, -1200px); opacity: 1; }
+  #slider._3D.transfomer .slide:nth-last-child(9) { transform: perspective(1300px) rotateY(30deg) translate3d(450px, -210px, -1450px); opacity: 1; }
+  #slider._3D.transfomer .slide:nth-last-child(10) { transform: perspective(1300px) rotateY(30deg) translate3d(430px, -220px, -1700px); opacity: 0.5; }
 }
 
-/* 3D nth-last-child logic */
-#slider._3D .slide:nth-last-child(1) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, 20px, 0px); opacity: 1; }
-#slider._3D .slide:nth-last-child(2) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -40px, -200px); opacity: 1; }
-#slider._3D .slide:nth-last-child(3) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -100px, -400px); opacity: 1; }
-#slider._3D .slide:nth-last-child(4) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -160px, -600px); opacity: 1; }
-#slider._3D .slide:nth-last-child(5) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -175px, -800px); opacity: 1; }
-#slider._3D .slide:nth-last-child(6) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -190px, -1000px); opacity: 1; }
-#slider._3D .slide:nth-last-child(7) { transform: perspective(1300px) rotateY(30deg) translate3d(460px, -200px, -1200px); opacity: 1; }
-#slider._3D .slide:nth-last-child(8) { transform: perspective(1300px) rotateY(30deg) translate3d(450px, -210px, -1450px); opacity: 1; }
-#slider._3D .slide:nth-last-child(9) { transform: perspective(1300px) rotateY(30deg) translate3d(430px, -220px, -1700px); opacity: 0.5; }
+/* =========================================================================
+   ANDROID & MOBILE OPTIMIZATIONS (<= 768px)
+   Prevents overflow, solves translate3d clipping, centers cards beautifully
+   ========================================================================= */
+@media (max-width: 768px) {
+  #slider-wrapp {
+    height: 310px;
+    max-width: 100vw;
+    overflow: hidden;
+    padding: 0 10px;
+  }
 
-#slider._3D .slide.active {
-  opacity: 0 !important;
-  transform: perspective(1300px) rotateX(0deg) rotateY(35deg) rotateZ(0deg) scale3d(1, 1, 1) translate3d(515px, 100px, 300px) !important;
+  #slider {
+    top: 15px;
+  }
+
+  #slider .slide {
+    width: min(320px, calc(100vw - 2.5rem));
+    height: 210px;
+    margin-left: calc(-1 * min(320px, calc(100vw - 2.5rem)) / 2);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Centered Mobile Card Stack (No 480px horizontal skewing) */
+  #slider .slide:nth-last-child(1) { transform: translate3d(0px, 35px, 0px) scale(1); opacity: 1; z-index: 10; }
+  #slider .slide:nth-last-child(2) { transform: translate3d(0px, 15px, 0px) scale(0.93); opacity: 0.85; z-index: 9; }
+  #slider .slide:nth-last-child(3) { transform: translate3d(0px, -5px, 0px) scale(0.86); opacity: 0.65; z-index: 8; }
+  #slider .slide:nth-last-child(4) { transform: translate3d(0px, -20px, 0px) scale(0.80); opacity: 0.45; z-index: 7; }
+  #slider .slide:nth-last-child(n+5) { transform: translate3d(0px, -35px, 0px) scale(0.74); opacity: 0; z-index: 6; }
+
+  #slider .slide.active {
+    transform: translate3d(0px, 90px, 0px) scale(0.9) !important;
+    opacity: 0 !important;
+  }
+
+  #slider.transfomer .slide:nth-last-child(2) { transform: translate3d(0px, 35px, 0px) scale(1); opacity: 1; }
+  #slider.transfomer .slide:nth-last-child(3) { transform: translate3d(0px, 15px, 0px) scale(0.93); opacity: 0.85; }
+  #slider.transfomer .slide:nth-last-child(4) { transform: translate3d(0px, -5px, 0px) scale(0.86); opacity: 0.65; }
+  #slider.transfomer .slide:nth-last-child(5) { transform: translate3d(0px, -20px, 0px) scale(0.80); opacity: 0.45; }
+
+  /* Mobile 3D Mode subtle rotation without horizontal clipping */
+  #slider._3D .slide {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+  }
+  #slider._3D .slide:nth-last-child(1) { transform: perspective(800px) rotateX(4deg) translate3d(0px, 35px, 20px) scale(1); opacity: 1; z-index: 10; }
+  #slider._3D .slide:nth-last-child(2) { transform: perspective(800px) rotateX(4deg) translate3d(0px, 15px, 0px) scale(0.93); opacity: 0.85; z-index: 9; }
+  #slider._3D .slide:nth-last-child(3) { transform: perspective(800px) rotateX(4deg) translate3d(0px, -5px, -20px) scale(0.86); opacity: 0.65; z-index: 8; }
+  #slider._3D .slide:nth-last-child(4) { transform: perspective(800px) rotateX(4deg) translate3d(0px, -20px, -40px) scale(0.80); opacity: 0.45; z-index: 7; }
+  #slider._3D .slide:nth-last-child(n+5) { transform: perspective(800px) rotateX(4deg) translate3d(0px, -35px, -60px) scale(0.74); opacity: 0; z-index: 6; }
+
+  #slider._3D .slide.active {
+    transform: perspective(800px) translate3d(0px, 90px, 40px) scale(0.9) !important;
+    opacity: 0 !important;
+  }
+
+  #slider._3D.transfomer .slide:nth-last-child(2) { transform: perspective(800px) rotateX(4deg) translate3d(0px, 35px, 20px) scale(1); opacity: 1; }
+  #slider._3D.transfomer .slide:nth-last-child(3) { transform: perspective(800px) rotateX(4deg) translate3d(0px, 15px, 0px) scale(0.93); opacity: 0.85; }
+  #slider._3D.transfomer .slide:nth-last-child(4) { transform: perspective(800px) rotateX(4deg) translate3d(0px, -5px, -20px) scale(0.86); opacity: 0.65; }
+  #slider._3D.transfomer .slide:nth-last-child(5) { transform: perspective(800px) rotateX(4deg) translate3d(0px, -20px, -40px) scale(0.80); opacity: 0.45; }
 }
-
-#slider._3D.transfomer .slide:nth-last-child(2) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, 20px, 0px); opacity: 1; }
-#slider._3D.transfomer .slide:nth-last-child(3) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -40px, -200px); opacity: 1; }
-#slider._3D.transfomer .slide:nth-last-child(4) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -100px, -400px); opacity: 1; }
-#slider._3D.transfomer .slide:nth-last-child(5) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -160px, -600px); opacity: 1; }
-#slider._3D.transfomer .slide:nth-last-child(6) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -175px, -800px); opacity: 1; }
-#slider._3D.transfomer .slide:nth-last-child(7) { transform: perspective(1300px) rotateY(30deg) translate3d(480px, -190px, -1000px); opacity: 1; }
-#slider._3D.transfomer .slide:nth-last-child(8) { transform: perspective(1300px) rotateY(30deg) translate3d(460px, -200px, -1200px); opacity: 1; }
-#slider._3D.transfomer .slide:nth-last-child(9) { transform: perspective(1300px) rotateY(30deg) translate3d(450px, -210px, -1450px); opacity: 1; }
-#slider._3D.transfomer .slide:nth-last-child(10) { transform: perspective(1300px) rotateY(30deg) translate3d(430px, -220px, -1700px); opacity: 0.5; }
 
 /* Keyboard styling */
 .keyboard {
@@ -174,20 +255,4 @@
   background-color: #e1e3e5;
   border: 1px solid #adb3b9;
   border-radius: 3px;
-  box-shadow: 0 1px 0 rgba(12,13,14,0.2),0 0 0 2px #fff inset;
-  white-space: nowrap;
-  position: relative;
-  top: -3px;
-}
-
-@media (max-width: 980px){
-  #slider .slide {
-    width: 320px;
-    height: 220px;
-    margin-left: -160px;
-  }
-  .keyboard {
-    transform: scale(0.7);
-    margin-top: 0px;
-  }
 }
