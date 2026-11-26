@@ -12,13 +12,6 @@ export default function KineticHeroStage({ children }: KineticHeroStageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const photoStageRef = useRef<HTMLDivElement | null>(null);
 
-  /**
-   * Audio Telemetry System State & Audio Element Reference
-   */
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [progressPercent, setProgressPercent] = useState(0);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
   // Responsive interaction states for photo stage
   const [isScrollActive, setIsScrollActive] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -221,25 +214,6 @@ export default function KineticHeroStage({ children }: KineticHeroStageProps) {
     };
   }, []);
 
-  // Simpler Audio Control Handlers
-  const togglePlay = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      audioRef.current.play().catch(() => { });
-      setIsPlaying(true);
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (!audioRef.current) return;
-    const current = audioRef.current.currentTime;
-    const duration = audioRef.current.duration || 1;
-    setProgressPercent((current / duration) * 100);
-  };
-
   return (
     <section
       id="home"
@@ -266,39 +240,12 @@ export default function KineticHeroStage({ children }: KineticHeroStageProps) {
       {/* HTML5 Petals / Embers Canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 z-10 pointer-events-none" />
 
-      {/* Audio Element */}
-      <audio
-        ref={audioRef}
-        src="https://www.dropbox.com/scl/fi/ersb17v6uwmcelmvapgxp/Fall-To-Hell-DOLLWAVE-Darkwave-Lyrics-visualizer.mp3?rlkey=3pfivpdswvsnwxwzqnix01wnl&st=vs1tmdms&dl=1"
-        onTimeUpdate={handleTimeUpdate}
-        onEnded={() => setIsPlaying(false)}
-      />
-
       {/* Main Content Layout Container */}
       <div className="z-20 flex flex-col lg:flex-row items-center justify-between w-full max-w-7xl gap-10 lg:gap-12 my-auto">
 
         {/* Left Hero Text & CTA Content */}
         <div className="flex flex-col max-w-4xl lg:max-w-2xl flex-1 text-center lg:text-left items-center lg:items-start w-full">
           {children}
-
-          {/* Simpler Professional Audio Control Pill */}
-          <div className="mt-8 flex items-center gap-3">
-            <button
-              onClick={togglePlay}
-              className="magnetic flex items-center gap-3 bg-[#0a0a0e]/90 border border-primary/40 hover:border-primary px-5 py-2.5 rounded-full text-white font-mono text-xs font-bold tracking-widest uppercase transition-all shadow-[0_0_20px_rgba(0,0,0,0.5)] hover:shadow-[0_0_30px_rgba(201,42,42,0.4)] backdrop-blur-md"
-            >
-              <span className="h-2 w-2 rounded-full bg-primary animate-pulse shrink-0" />
-              <span>{isPlaying ? "⏸ PAUSE AUDIO TELEMETRY" : "▶ PLAY AUDIO TELEMETRY"}</span>
-            </button>
-            {isPlaying && (
-              <div className="w-24 h-1.5 bg-white/10 rounded-full overflow-hidden border border-border-glass hidden sm:block">
-                <div
-                  className="h-full bg-gradient-to-r from-primary to-white transition-all duration-200"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Right Character Photo Stage with SVG Organic Blob Frame & Orbiting Technical Text */}
