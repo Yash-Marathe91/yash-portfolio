@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { Loader2, Plus, Trash2, Award, Save, Edit, ExternalLink, Image as ImageIcon, ArrowUp, ArrowDown } from 'lucide-react';
+import { Loader2, Plus, Trash2, Award, Save, Edit, ExternalLink, Image as ImageIcon, ArrowUp, ArrowDown, UploadCloud } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function AchievementsManager() {
@@ -12,6 +12,11 @@ export default function AchievementsManager() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [bulkIssuer, setBulkIssuer] = useState('Google Cloud');
+  const [bulkType, setBulkType] = useState('badge');
+  const [bulkUrl, setBulkUrl] = useState('');
+  const [bulkProgress, setBulkProgress] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
     id: '',
@@ -83,6 +88,62 @@ export default function AchievementsManager() {
       alert("Failed to upload image.");
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleBulkBadgeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const files = Array.from(e.target.files);
+    setBulkProgress(`Uploading 0 / ${files.length}...`);
+
+    try {
+      const baseOrder = achievements.filter(a => a.type === bulkType).length;
+      const rowsToInsert: any[] = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setBulkProgress(`Uploading ${i + 1} / ${files.length}...`);
+        const fileExt = file.name.split('.').pop() || 'png';
+        const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
+        const prettyTitle = baseName.replace(/\b\w/g, (ch) => ch.toUpperCase()) || `Badge ${i + 1}`;
+        const filePath = `badges/${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('portfolio-assets')
+          .upload(filePath, file);
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('portfolio-assets')
+          .getPublicUrl(filePath);
+
+        rowsToInsert.push({
+          title: prettyTitle,
+          issuer: bulkIssuer.trim() || 'Credly',
+          type: bulkType,
+          description: `${prettyTitle} earned from ${bulkIssuer.trim() || 'Platform'}.`,
+          credential_url: bulkUrl.trim() || null,
+          image_url: publicUrl,
+          is_featured: true,
+          order_index: baseOrder + i
+        });
+      }
+
+      const { error: insertError } = await supabase.from('achievements').insert(rowsToInsert);
+      if (insertError) throw insertError;
+
+      setBulkProgress(`Done! Added ${rowsToInsert.length} items.`);
+      await fetchData();
+      setTimeout(() => {
+        setBulkProgress(null);
+        setIsBulkOpen(false);
+      }, 2000);
+    } catch (error) {
+      console.error("Bulk upload failed:", error);
+      alert("Bulk upload failed. Make sure the SQL type constraint migration was run.");
+      setBulkProgress(null);
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -231,14 +292,105 @@ export default function AchievementsManager() {
           </p>
         </div>
         {!isFormOpen && (
-          <button
-            onClick={() => setIsFormOpen(true)}
-            className="bg-primary text-on-primary px-6 py-3 uppercase tracking-widest text-sm font-bold transition-all hover:bg-primary/80 flex items-center gap-2"
-          >
-            <Plus className="w-5 h-5" /> Add New
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setIsBulkOpen(!isBulkOpen)}
+              className="border border-primary/40 bg-surface-elevated text-primary px-5 py-3 uppercase tracking-widest text-xs font-mono font-bold transition-all hover:bg-primary/10 flex items-center gap-2 cursor-pointer"
+            >
+              <UploadCloud className="w-4 h-4" /> Bulk Upload Badges
+            </button>
+            <button
+              onClick={() => setIsFormOpen(true)}
+              className="bg-primary text-on-primary px-6 py-3 uppercase tracking-widest text-sm font-bold transition-all hover:bg-primary/80 flex items-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-5 h-5" /> Add New
+            </button>
+          </div>
         )}
       </div>
+
+      {/* Bulk Badge Uploader Panel */}
+      {isBulkOpen && !isFormOpen && (
+        <div className="bg-surface border border-primary/50 p-6 flex flex-col gap-4 relative">
+          <div className="flex justify-between items-center border-b border-border-glass pb-3">
+            <h2 className="text-lg font-heading uppercase text-primary flex items-center gap-2">
+              <UploadCloud className="w-5 h-5" /> Bulk Upload Badges / Certificates
+            </h2>
+            <button onClick={() => setIsBulkOpen(false)} className="text-xs font-mono text-on-surface-variant hover:text-foreground uppercase cursor-pointer">
+              [Close]
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs uppercase font-mono text-on-surface-variant">Category Type</label>
+              <select
+                value={bulkType}
+                onChange={(e) => setBulkType(e.target.value)}
+                className="bg-background border border-border-glass px-3 py-2.5 text-sm font-mono uppercase focus:outline-none focus:border-primary"
+              >
+                <option value="badge">Badge</option>
+                <option value="certification">Certification</option>
+                <option value="hackathon">Hackathon / Event</option>
+                <option value="achievement">Achievement</option>
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs uppercase font-mono text-on-surface-variant">Company / Organization</label>
+              <input
+                type="text"
+                value={bulkIssuer}
+                onChange={(e) => setBulkIssuer(e.target.value)}
+                placeholder="e.g. Google Cloud, Microsoft Learn"
+                className="bg-background border border-border-glass px-3 py-2.5 text-sm focus:outline-none focus:border-primary"
+              />
+              <div className="flex flex-wrap gap-1.5 mt-1">
+                {['Google Cloud', 'Microsoft Learn', 'AWS', 'Kaggle', 'IBM', 'GitHub'].map((org) => (
+                  <button
+                    key={org}
+                    type="button"
+                    onClick={() => setBulkIssuer(org)}
+                    className={`px-2 py-0.5 text-[10px] font-mono border cursor-pointer transition-colors ${
+                      bulkIssuer === org
+                        ? 'border-primary bg-primary/15 text-primary'
+                        : 'border-border-glass text-on-surface-variant hover:border-primary/50'
+                    }`}
+                  >
+                    {org}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs uppercase font-mono text-on-surface-variant">Profile / Verify URL (Optional)</label>
+              <input
+                type="url"
+                value={bulkUrl}
+                onChange={(e) => setBulkUrl(e.target.value)}
+                placeholder="https://www.credly.com/..."
+                className="bg-background border border-border-glass px-3 py-2.5 text-sm focus:outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <label className="flex items-center gap-2 bg-primary-container text-on-primary-container px-5 py-2.5 text-xs font-mono uppercase tracking-widest cursor-pointer hover:bg-primary hover:text-on-primary transition-colors">
+              <UploadCloud className="w-4 h-4" />
+              <span>Select Multiple Badge Images</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleBulkBadgeUpload}
+                disabled={Boolean(bulkProgress)}
+                className="hidden"
+              />
+            </label>
+            {bulkProgress && (
+              <span className="text-xs font-mono text-primary animate-pulse">{bulkProgress}</span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Form Section */}
       {isFormOpen && (
@@ -291,9 +443,10 @@ export default function AchievementsManager() {
                   className="bg-background border border-border-glass px-4 py-3 text-sm focus:outline-none focus:border-primary transition-colors uppercase font-mono"
                 >
                   <option value="certification">Certification</option>
-                  <option value="award">Award</option>
-                  <option value="hackathon">Hackathon</option>
-                  <option value="milestone">Milestone</option>
+                  <option value="hackathon">Hackathon / Event</option>
+                  <option value="achievement">Achievement / Award</option>
+                  <option value="badge">Badge</option>
+                  <option value="milestone">Open Source Milestone</option>
                   <option value="internship">Internship</option>
                 </select>
               </div>

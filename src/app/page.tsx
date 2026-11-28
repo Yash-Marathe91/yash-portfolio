@@ -221,13 +221,26 @@ export default async function Home() {
     .select('*')
     .order('order_index', { ascending: true, nullsFirst: false })
     .order('issue_date', { ascending: false });
+  const formatAchievementType = (rawType?: string) => {
+    const t = (rawType || '').toLowerCase();
+    if (t === 'internship') return 'Internship';
+    if (t === 'milestone') return 'Open Source';
+    if (t === 'hackathon') return 'Hackathon';
+    if (t === 'event') return 'Event';
+    if (t === 'achievement') return 'Achievement';
+    if (t === 'award') return 'Award';
+    if (t === 'badge') return 'Badge';
+    if (t === 'certification') return 'Certification';
+    return rawType || 'Certification';
+  };
+
   const achievements = (achievementsData || []).map(a => ({
     id: a.id,
     title: a.title,
     issuer: a.issuer,
     date: a.issue_date ? new Date(a.issue_date).getFullYear().toString() : 'Present',
     description: a.description || '',
-    type: (a.type === 'internship' ? 'Internship' : a.type === 'milestone' ? 'Open Source' : a.type === 'hackathon' ? 'Hackathon' : 'Recognition') as any,
+    type: formatAchievementType(a.type) as any,
     image: a.image_url || '',
     url: a.credential_url || '',
     linked_projects: Array.isArray(a.linked_projects) ? a.linked_projects : []
