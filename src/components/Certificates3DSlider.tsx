@@ -454,9 +454,14 @@ export default function Certificates3DSlider({ certificates }: { certificates: C
                                   <p className="text-[10px] font-mono text-foreground truncate group-hover:text-primary transition-colors">
                                     {cert.title}
                                   </p>
-                                  <p className="text-[9px] font-mono text-on-surface-variant truncate">
-                                    {cert.date}
-                                  </p>
+                                  <div className="w-full flex items-center justify-between gap-1">
+                                    <p className="text-[9px] font-mono text-on-surface-variant truncate">
+                                      {cert.date}
+                                    </p>
+                                    {cert.url && (
+                                      <ExternalLink className="w-2.5 h-2.5 text-primary shrink-0" aria-label="Verified link attached" />
+                                    )}
+                                  </div>
                                 </div>
                               </button>
                             ))}
