@@ -48,7 +48,7 @@ export default function AiAssistant() {
   }
 
   return (
-    <div className={`fixed bottom-8 right-8 z-50 bg-surface/90 backdrop-blur-xl border border-border-glass flex flex-col transition-all duration-300 ${isMinimized ? 'w-72 h-14' : 'w-[400px] h-[500px]'}`}>
+    <div className={`fixed bottom-4 right-4 sm:bottom-8 sm:right-8 z-50 bg-surface/95 backdrop-blur-xl border border-border-glass flex flex-col transition-all duration-300 ${isMinimized ? 'w-72 h-14' : 'w-[calc(100vw-2rem)] sm:w-[400px] max-h-[80vh] h-[500px]'}`}>
       {/* Header */}
       <div className="h-14 border-b border-border-glass flex items-center justify-between px-4 bg-surface-elevated">
         <div className="flex items-center gap-3">

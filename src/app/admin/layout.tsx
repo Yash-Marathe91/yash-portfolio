@@ -3,11 +3,12 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, UserCircle, Database, FolderKanban, Award, Inbox, LogOut, ShieldAlert } from 'lucide-react';
+import { LayoutDashboard, UserCircle, Database, FolderKanban, Award, Inbox, LogOut, ShieldAlert, LineChart } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
 const sidebarItems = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+  { name: 'Analytics', href: '/admin/analytics', icon: LineChart },
   { name: 'Profile & Resume', href: '/admin/profile', icon: UserCircle },
   { name: 'Skills', href: '/admin/skills', icon: Database },
   { name: 'Projects', href: '/admin/projects', icon: FolderKanban },

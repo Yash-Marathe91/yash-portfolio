@@ -7,6 +7,7 @@ import GlitchText from '@/components/GlitchText';
 import KineticHeroStage from '@/components/KineticHeroStage';
 import Certificates3DSlider from '@/components/Certificates3DSlider';
 import ExpandableMilestone from '@/components/ExpandableMilestone';
+import AnalyticsTracker from '@/components/AnalyticsTracker';
 import { ArrowRight, Terminal, LineChart, Code2, Target, Award, Zap, MonitorPlay, GraduationCap } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -73,6 +74,11 @@ const MicrosoftIcon = ({ className }: { className?: string }) => (
 );
 
 function getMilestoneProjects(item: any, allProjects: any[]) {
+  if (Array.isArray(item.linked_projects) && item.linked_projects.length > 0) {
+    const linked = allProjects.filter(p => item.linked_projects.includes(p.id));
+    if (linked.length > 0) return linked;
+  }
+
   const issuerLower = (item.issuer || '').toLowerCase();
   const titleLower = (item.title || '').toLowerCase();
   
@@ -147,11 +153,28 @@ function getMilestoneProjects(item: any, allProjects: any[]) {
 }
 import { createClient } from '@/lib/supabase/server';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export default async function Home() {
   const supabase = await createClient();
 
   // 1. Fetch Profile
-  const { data: profile } = await supabase.from('profile_settings').select('*').single();
+  const { data: profile } = await supabase
+    .from('profile_settings')
+    .select('*')
+    .order('id', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  // 1b. Fetch Social / Platform Profiles
+  const { data: socialProfilesData } = await supabase
+    .from('social_profiles')
+    .select('*')
+    .eq('is_visible', true)
+    .order('sort_order', { ascending: true });
+
+  const socialProfiles = socialProfilesData || [];
 
   // 2. Fetch Skills & Categories
   const { data: categories } = await supabase.from('skill_categories').select('*').order('sort_order', { ascending: true });
@@ -169,16 +192,21 @@ export default async function Home() {
   const projects = (projectsData || []).map(p => {
     const techIds = projectTech?.filter(t => t.project_id === p.id).map(t => t.skill_id) || [];
     const stack = techIds.map(id => skillsDataRaw?.find(s => s.id === id)?.name).filter(Boolean);
+    const gallery = Array.isArray(p.gallery_urls) ? p.gallery_urls : [];
+    const images = [p.thumbnail_url, ...gallery].filter(Boolean);
+    const highlights = Array.isArray(p.metrics) ? p.metrics : [];
     return {
       id: p.slug,
       title: p.title,
       description: p.short_description || '',
+      longDescription: p.long_description || '',
       stack: stack,
       github: p.github_url || '',
       demo: p.live_url || '',
-      images: p.thumbnail_url ? [p.thumbnail_url] : [],
+      images,
       metrics: [],
-      category: 'Full Stack' as const
+      highlights,
+      category: p.category || 'Full Stack'
     };
   });
 
@@ -196,42 +224,83 @@ export default async function Home() {
     description: a.description || '',
     type: (a.type === 'internship' ? 'Internship' : a.type === 'milestone' ? 'Open Source' : a.type === 'hackathon' ? 'Hackathon' : 'Recognition') as any,
     image: a.image_url || '',
-    url: a.credential_url || ''
+    url: a.credential_url || '',
+    linked_projects: Array.isArray(a.linked_projects) ? a.linked_projects : []
   }));
 
-  // Fallbacks if profile isn't populated
-  const heroTitle = profile?.hero_title || "AI Systems Engineer & Full Stack Developer";
-  const heroBio = profile?.bio || "Building intelligent systems, scalable architectures, and next-generation robotics.";
+  // Role & Bio fetched from profile_settings (no hardcoded role/bio strings)
+  const heroTitle = profile?.hero_title || "";
+  const heroBio = profile?.bio || "";
   const fullName = profile?.full_name || "YASH MARATHE";
+
+  const renderPlatformLogo = (item: any, sizeClass = "w-6 h-6 sm:w-7 sm:h-7") => {
+    if (item.logo_url) {
+      return (
+        <img
+          src={item.logo_url}
+          alt={item.platform_name}
+          className={`${sizeClass} object-contain`}
+        />
+      );
+    }
+    const key = (item.icon_key || item.platform_name || "").toLowerCase();
+    if (key.includes("github")) return <GithubIcon className={sizeClass} />;
+    if (key.includes("linkedin")) return <LinkedinIcon className={sizeClass} />;
+    if (key.includes("twitter") || key === "x") return <TwitterIcon className={sizeClass} />;
+    if (key.includes("leetcode")) return <LeetCodeIcon className={sizeClass} />;
+    if (key.includes("kaggle")) return <KaggleIcon className="w-7 h-7 sm:w-8 sm:h-8" />;
+    if (key.includes("discord")) return <DiscordIcon className={sizeClass} />;
+    if (key.includes("unstop")) return <UnstopIcon className={sizeClass} />;
+    if (key.includes("credly")) return <CredlyIcon className="w-7 h-7 sm:w-8 sm:h-8" />;
+    if (key.includes("devpost")) return <DevpostIcon className={sizeClass} />;
+    if (key.includes("microsoft")) return <MicrosoftIcon className={sizeClass} />;
+    return (
+      <span className="font-mono text-sm sm:text-base font-bold tracking-widest uppercase">
+        {item.platform_name}
+      </span>
+    );
+  };
 
   return (
     <main className="relative min-h-screen flex flex-col items-center overflow-x-hidden">
+      <AnalyticsTracker />
       {/* Background Noise Texture */}
       <div className="fixed inset-0 z-[-1] opacity-[0.03] pointer-events-none bg-[url(&quot;data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E&quot;)]"></div>
 
       {/* Hero Section with Full Kinetic Cyberpunk Background Stage & Responsive Orbiting Frame */}
-      <KineticHeroStage>
+      <KineticHeroStage
+        avatarUrl={profile?.avatar_url}
+        orbitText={profile?.orbit_text}
+        fullName={fullName}
+        badgeSubtitle={profile?.badge_subtitle}
+      >
         <div className="flex items-center gap-4 mb-6">
           <span className="h-2 w-2 bg-primary-container rounded-full animate-pulse shrink-0"></span>
-          <span className="text-technical-label text-primary uppercase text-[10px] sm:text-xs">System Online // Identity Confirmed</span>
+          <span className="text-technical-label text-primary uppercase text-[10px] sm:text-xs">
+            {profile?.availability_status || "System Online // Identity Confirmed"}
+          </span>
         </div>
         <h1 className="text-4xl sm:text-5xl md:text-5xl lg:text-7xl xl:text-8xl text-foreground mb-4 sm:mb-6 uppercase leading-tight w-full">
           <GlitchText speed={1} enableShadows={true} enableOnHover={true}>
             {fullName}
           </GlitchText>
         </h1>
-        <div className="text-xl sm:text-2xl md:text-2xl lg:text-4xl text-on-surface-variant font-sans tracking-wide">
-          <TrueFocus
-            sentence={heroTitle}
-            separator=" & "
-            manualMode={true}
-            blurAmount={4}
-            animationDuration={0.3}
-          />
-        </div>
-        <p className="mt-6 sm:mt-8 text-sm sm:text-base md:text-lg text-on-surface-variant max-w-2xl font-sans leading-relaxed">
-          {heroBio}
-        </p>
+        {heroTitle && (
+          <div className="text-xl sm:text-2xl md:text-2xl lg:text-4xl text-on-surface-variant font-sans tracking-wide">
+            <TrueFocus
+              sentence={heroTitle}
+              separator=" & "
+              manualMode={true}
+              blurAmount={4}
+              animationDuration={0.3}
+            />
+          </div>
+        )}
+        {heroBio && (
+          <p className="mt-6 sm:mt-8 text-sm sm:text-base md:text-lg text-on-surface-variant max-w-2xl font-sans leading-relaxed">
+            {heroBio}
+          </p>
+        )}
         <div className="mt-12 flex flex-col md:flex-row gap-6 font-mono text-technical-code w-full sm:w-auto">
           <Link
             href="#projects"
@@ -244,6 +313,8 @@ export default async function Home() {
               href={profile.resume_file_url}
               target="_blank"
               rel="noreferrer"
+              data-track-type="resume_download"
+              data-track-target="Hero Resume PDF"
               className="magnetic flex items-center justify-center gap-2 border border-border-glass text-on-surface px-8 py-4 uppercase hover:bg-surface-elevated transition-colors w-full md:w-auto text-center"
             >
               <Terminal className="w-4 h-4" /> Download Resume
@@ -258,50 +329,23 @@ export default async function Home() {
           )}
         </div>
 
-        {/* Social Links */}
+        {/* Social Links (Fetched from social_profiles) */}
         <div className="mt-8 flex flex-wrap items-center gap-4 sm:gap-6">
-          {profile?.github_url && (
-            <a href={profile.github_url} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2 -ml-2" aria-label="GitHub">
-              <GithubIcon className="w-6 h-6 sm:w-7 sm:h-7" />
+          {socialProfiles.map((item: any, idx: number) => (
+            <a
+              key={item.id}
+              href={item.profile_url}
+              target="_blank"
+              rel="noreferrer"
+              data-track-type="social_click"
+              data-track-target={item.platform_name}
+              className={`text-on-surface-variant hover:text-primary transition-colors p-2 flex items-center ${idx === 0 ? '-ml-2' : ''}`}
+              aria-label={item.platform_name}
+              title={item.platform_name}
+            >
+              {renderPlatformLogo(item)}
             </a>
-          )}
-          {profile?.linkedin_url && (
-            <a href={profile.linkedin_url} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" aria-label="LinkedIn">
-              <LinkedinIcon className="w-6 h-6 sm:w-7 sm:h-7" />
-            </a>
-          )}
-          {profile?.twitter_url && (
-            <a href={profile.twitter_url} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" aria-label="Twitter">
-              <TwitterIcon className="w-6 h-6 sm:w-7 sm:h-7" />
-            </a>
-          )}
-          <a href="https://leetcode.com/u/yash_still_exists/" target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" aria-label="LeetCode">
-            <LeetCodeIcon className="w-6 h-6 sm:w-7 sm:h-7" />
-          </a>
-          <a href="https://www.kaggle.com/yashrameshmarathe" target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" aria-label="Kaggle">
-            <KaggleIcon className="w-7 h-7 sm:w-8 sm:h-8" />
-          </a>
-          <a href="https://discord.com/users/1090971198738931744" target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" aria-label="Discord">
-            <DiscordIcon className="w-6 h-6 sm:w-7 sm:h-7" />
-          </a>
-          <a href="https://gssoc.girlscript.org/profile/6991c419-a093-44d4-a60f-4f1973437599" target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2 flex items-center" aria-label="GSSoC">
-            <span className="font-mono text-sm sm:text-base font-bold tracking-widest uppercase">GSSOC</span>
-          </a>
-          <a href="https://unstop.com/u/yashmar82114" target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" aria-label="Unstop">
-            <UnstopIcon className="w-6 h-6 sm:w-7 sm:h-7" />
-          </a>
-          <a href="https://www.credly.com/users/yash-marathe.5e44828f" target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" aria-label="Credly">
-            <CredlyIcon className="w-7 h-7 sm:w-8 sm:h-8" />
-          </a>
-          <a href="https://hack2skill.com/dashboard/user_public_profile/?userId=698764761fc7dba7ab7d76d9&utm_source=hack2skill&utm_medium=homepage" target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2 flex items-center" aria-label="Hack2Skill">
-            <span className="font-mono text-sm sm:text-base font-bold tracking-widest uppercase">HACK2SKILL</span>
-          </a>
-          <a href="https://devpost.com/yashmarathe4141?ref_content=user-portfolio&ref_feature=portfolio&ref_medium=global-nav" target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" aria-label="Devpost">
-            <DevpostIcon className="w-6 h-6 sm:w-7 sm:h-7" />
-          </a>
-          <a href="https://learn.microsoft.com/en-us/users/YashMarathe-0997" target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" aria-label="Microsoft Learn">
-            <MicrosoftIcon className="w-6 h-6 sm:w-7 sm:h-7" />
-          </a>
+          ))}
         </div>
       </KineticHeroStage>
 
@@ -313,7 +357,13 @@ export default async function Home() {
             <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl uppercase break-words hyphens-auto">Intelligent Solutions</h2>
           </div>
 
-          <ProjectGridClient cards={projects.map((project) => <ProjectCard key={project.id} project={project as any} />)} />
+          <ProjectGridClient
+            items={projects.map((project, index) => ({
+              id: project.id,
+              category: project.category,
+              node: <ProjectCard key={project.id} project={project as any} index={index} />
+            }))}
+          />
         </Reveal>
       </section>
 
@@ -391,22 +441,22 @@ export default async function Home() {
           © {new Date().getFullYear()} {fullName}. All rights reserved.
         </div>
         <div className="flex flex-col md:flex-row items-center gap-6 text-technical-label">
-          <div className="flex gap-4">
-            {profile?.github_url && (
-              <a href={profile.github_url} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors">
-                <GithubIcon className="w-5 h-5" />
-              </a>
-            )}
-            {profile?.linkedin_url && (
-              <a href={profile.linkedin_url} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors">
-                <LinkedinIcon className="w-5 h-5" />
-              </a>
-            )}
-            {profile?.twitter_url && (
-              <a href={profile.twitter_url} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors">
-                <TwitterIcon className="w-5 h-5" />
-              </a>
-            )}
+          <div className="flex gap-4 items-center">
+            {socialProfiles
+              .filter((item: any) => item.show_in_footer)
+              .map((item: any) => (
+                <a
+                  key={`footer-${item.id}`}
+                  href={item.profile_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-on-surface-variant hover:text-primary transition-colors"
+                  aria-label={item.platform_name}
+                  title={item.platform_name}
+                >
+                  {renderPlatformLogo(item, "w-5 h-5")}
+                </a>
+              ))}
           </div>
           <div className="hidden md:block w-px h-6 bg-border-glass"></div>
           <p className="text-primary-container">Press Ctrl + K for Command Palette</p>
