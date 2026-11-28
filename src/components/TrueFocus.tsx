@@ -74,7 +74,7 @@ const TrueFocus = ({
   };
 
   return (
-    <div className="focus-container !justify-start !gap-0" ref={containerRef}>
+    <div className="focus-container !justify-center lg:!justify-start !gap-0" ref={containerRef}>
       {words.map((word, index) => {
         const isActive = index === currentIndex;
         const shouldBlur = currentIndex !== -1 && !isActive;

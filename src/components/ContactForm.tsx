@@ -46,45 +46,45 @@ export default function ContactForm() {
   };
 
   return (
-    <div className="bg-surface-elevated border border-border-glass p-8 w-full max-w-2xl">
-      <div className="mb-8">
-        <h3 className="text-3xl font-heading uppercase text-foreground mb-2">Initialize Contact</h3>
-        <p className="text-body-md text-on-surface-variant font-mono text-sm">&gt; Send an encrypted transmission to the main server.</p>
+    <div className="bg-surface-elevated border border-border-glass p-5 sm:p-8 w-full max-w-2xl">
+      <div className="mb-6 sm:mb-8">
+        <h3 className="text-2xl sm:text-3xl font-heading uppercase text-foreground mb-2">Initialize Contact</h3>
+        <p className="text-body-md text-on-surface-variant font-mono text-xs sm:text-sm">&gt; Send an encrypted transmission to the main server.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <label className="text-technical-label text-primary uppercase">Identity [Name]</label>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-6">
+        <div className="flex flex-col gap-1.5 sm:gap-2">
+          <label className="text-technical-label text-primary uppercase text-xs">Identity [Name]</label>
           <input 
             type="text" 
             name="name"
             required
             disabled={loading || success}
-            className="bg-surface-container border-b border-border-glass px-4 py-3 text-on-surface font-mono outline-none focus:border-primary transition-colors disabled:opacity-50"
+            className="bg-surface-container border-b border-border-glass px-3 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base text-on-surface font-mono outline-none focus:border-primary transition-colors disabled:opacity-50"
             placeholder="John Doe"
           />
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="text-technical-label text-primary uppercase">Locator [Email]</label>
+        <div className="flex flex-col gap-1.5 sm:gap-2">
+          <label className="text-technical-label text-primary uppercase text-xs">Locator [Email]</label>
           <input 
             type="email" 
             name="email"
             required
             disabled={loading || success}
-            className="bg-surface-container border-b border-border-glass px-4 py-3 text-on-surface font-mono outline-none focus:border-primary transition-colors disabled:opacity-50"
+            className="bg-surface-container border-b border-border-glass px-3 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base text-on-surface font-mono outline-none focus:border-primary transition-colors disabled:opacity-50"
             placeholder="john@example.com"
           />
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="text-technical-label text-primary uppercase">Payload [Message]</label>
+        <div className="flex flex-col gap-1.5 sm:gap-2">
+          <label className="text-technical-label text-primary uppercase text-xs">Payload [Message]</label>
           <textarea 
             name="message"
             required
-            rows={5}
+            rows={4}
             disabled={loading || success}
-            className="bg-surface-container border-b border-border-glass px-4 py-3 text-on-surface font-mono outline-none focus:border-primary transition-colors resize-none disabled:opacity-50"
+            className="bg-surface-container border-b border-border-glass px-3 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base text-on-surface font-mono outline-none focus:border-primary transition-colors resize-none disabled:opacity-50"
             placeholder="Enter transmission payload here..."
           ></textarea>
         </div>
@@ -104,7 +104,7 @@ export default function ContactForm() {
         <button 
           type="submit" 
           disabled={loading || success}
-          className="mt-4 magnetic bg-primary-container text-on-primary-container px-8 py-4 uppercase font-heading text-xl hover:bg-primary transition-colors disabled:opacity-50 flex justify-center items-center gap-3"
+          className="mt-2 sm:mt-4 magnetic bg-primary-container text-on-primary-container px-5 py-3 sm:px-8 sm:py-4 uppercase font-heading text-base sm:text-xl hover:bg-primary transition-colors disabled:opacity-50 flex justify-center items-center gap-3 cursor-pointer"
         >
           {loading ? (
             <><span className="w-4 h-4 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin"></span> Transmitting...</>

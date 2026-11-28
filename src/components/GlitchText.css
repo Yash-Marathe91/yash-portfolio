@@ -1,13 +1,19 @@
 .glitch {
   color: inherit;
   font-size: inherit;
-  white-space: nowrap;
+  white-space: normal;
   font-weight: inherit;
   position: relative;
   margin: 0;
   user-select: none;
   cursor: pointer;
   display: inline-block;
+}
+
+@media (min-width: 480px) {
+  .glitch {
+    white-space: nowrap;
+  }
 }
 
 .glitch::after,

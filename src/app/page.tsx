@@ -186,7 +186,12 @@ export default async function Home() {
   }).filter(cat => cat.skills.length > 0);
 
   // 3. Fetch Projects
-  const { data: projectsData } = await supabase.from('projects').select('*').eq('status', 'published').order('sort_order', { ascending: true });
+  const { data: projectsData } = await supabase
+    .from('projects')
+    .select('*')
+    .eq('status', 'published')
+    .order('sort_order', { ascending: true, nullsFirst: false })
+    .order('created_at', { ascending: false });
   const { data: projectTech } = await supabase.from('project_technologies').select('*');
 
   const projects = (projectsData || []).map(p => {
@@ -206,7 +211,7 @@ export default async function Home() {
       images,
       metrics: [],
       highlights,
-      category: p.category || 'Full Stack'
+      category: p.category || ''
     };
   });
 
@@ -280,13 +285,13 @@ export default async function Home() {
             {profile?.availability_status || "System Online // Identity Confirmed"}
           </span>
         </div>
-        <h1 className="text-4xl sm:text-5xl md:text-5xl lg:text-7xl xl:text-8xl text-foreground mb-4 sm:mb-6 uppercase leading-tight w-full">
+        <h1 className="text-[clamp(2.15rem,8vw,5.75rem)] text-foreground mb-3 sm:mb-5 uppercase leading-[1.08] w-full">
           <GlitchText speed={1} enableShadows={true} enableOnHover={true}>
             {fullName}
           </GlitchText>
         </h1>
         {heroTitle && (
-          <div className="text-xl sm:text-2xl md:text-2xl lg:text-4xl text-on-surface-variant font-sans tracking-wide">
+          <div className="text-[clamp(1.05rem,3.6vw,2.25rem)] text-on-surface-variant font-sans tracking-wide leading-snug">
             <TrueFocus
               sentence={heroTitle}
               separator=" & "
@@ -297,16 +302,16 @@ export default async function Home() {
           </div>
         )}
         {heroBio && (
-          <p className="mt-6 sm:mt-8 text-sm sm:text-base md:text-lg text-on-surface-variant max-w-2xl font-sans leading-relaxed">
+          <p className="mt-4 sm:mt-6 text-xs sm:text-base md:text-lg text-on-surface-variant max-w-2xl font-sans leading-relaxed">
             {heroBio}
           </p>
         )}
-        <div className="mt-12 flex flex-col md:flex-row gap-6 font-mono text-technical-code w-full sm:w-auto">
+        <div className="mt-7 sm:mt-10 flex flex-col sm:flex-row gap-3 sm:gap-5 font-mono text-xs sm:text-sm tracking-widest w-full sm:w-auto">
           <Link
             href="#projects"
-            className="magnetic group flex items-center justify-center gap-2 bg-primary-container text-on-primary-container px-8 py-4 uppercase hover:bg-primary transition-colors w-full md:w-auto text-center"
+            className="magnetic group flex items-center justify-center gap-2 bg-primary-container text-on-primary-container px-5 py-3 sm:px-7 sm:py-4 uppercase hover:bg-primary transition-colors w-full sm:w-auto text-center"
           >
-            View Projects <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            View Projects <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
           {profile?.resume_file_url ? (
             <a
@@ -315,22 +320,22 @@ export default async function Home() {
               rel="noreferrer"
               data-track-type="resume_download"
               data-track-target="Hero Resume PDF"
-              className="magnetic flex items-center justify-center gap-2 border border-border-glass text-on-surface px-8 py-4 uppercase hover:bg-surface-elevated transition-colors w-full md:w-auto text-center"
+              className="magnetic flex items-center justify-center gap-2 border border-border-glass text-on-surface px-5 py-3 sm:px-7 sm:py-4 uppercase hover:bg-surface-elevated transition-colors w-full sm:w-auto text-center"
             >
-              <Terminal className="w-4 h-4" /> Download Resume
+              <Terminal className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Download Resume
             </a>
           ) : (
             <Link
               href="#contact"
-              className="magnetic flex items-center justify-center gap-2 border border-border-glass text-on-surface px-8 py-4 uppercase hover:bg-surface-elevated transition-colors w-full md:w-auto text-center"
+              className="magnetic flex items-center justify-center gap-2 border border-border-glass text-on-surface px-5 py-3 sm:px-7 sm:py-4 uppercase hover:bg-surface-elevated transition-colors w-full sm:w-auto text-center"
             >
-              <Terminal className="w-4 h-4" /> Initialize Contact
+              <Terminal className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Initialize Contact
             </Link>
           )}
         </div>
 
         {/* Social Links (Fetched from social_profiles) */}
-        <div className="mt-8 flex flex-wrap items-center gap-4 sm:gap-6">
+        <div className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-5">
           {socialProfiles.map((item: any, idx: number) => (
             <a
               key={item.id}
@@ -339,22 +344,22 @@ export default async function Home() {
               rel="noreferrer"
               data-track-type="social_click"
               data-track-target={item.platform_name}
-              className={`text-on-surface-variant hover:text-primary transition-colors p-2 flex items-center ${idx === 0 ? '-ml-2' : ''}`}
+              className={`text-on-surface-variant hover:text-primary transition-colors p-1.5 sm:p-2 flex items-center ${idx === 0 ? 'lg:-ml-2' : ''}`}
               aria-label={item.platform_name}
               title={item.platform_name}
             >
-              {renderPlatformLogo(item)}
+              {renderPlatformLogo(item, "w-5 h-5 sm:w-6 sm:h-6")}
             </a>
           ))}
         </div>
       </KineticHeroStage>
 
       {/* Projects Section */}
-      <section id="projects" className="w-full py-24 sm:py-32 px-4 sm:px-8 md:px-24 border-b border-border-glass bg-surface">
-        <Reveal className="flex flex-col gap-16 max-w-7xl mx-auto">
+      <section id="projects" className="w-full py-14 sm:py-24 lg:py-32 px-4 sm:px-8 md:px-24 border-b border-border-glass bg-surface">
+        <Reveal className="flex flex-col gap-8 sm:gap-14 max-w-7xl mx-auto">
           <div className="flex items-baseline gap-2 sm:gap-4 flex-wrap sm:flex-nowrap">
-            <span className="text-primary-container font-mono text-lg sm:text-xl shrink-0">[01]</span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl uppercase break-words hyphens-auto">Intelligent Solutions</h2>
+            <span className="text-primary-container font-mono text-sm sm:text-lg shrink-0">[01]</span>
+            <h2 className="text-[clamp(1.75rem,5.5vw,4.5rem)] uppercase break-words hyphens-auto leading-tight">Intelligent Solutions</h2>
           </div>
 
           <ProjectGridClient
@@ -368,23 +373,23 @@ export default async function Home() {
       </section>
 
       {/* Skills & Architecture Section */}
-      <section id="skills" className="w-full py-24 sm:py-32 px-4 sm:px-8 md:px-24 border-b border-border-glass bg-surface-dim">
-        <Reveal className="flex flex-col gap-16 max-w-7xl mx-auto">
+      <section id="skills" className="w-full py-14 sm:py-24 lg:py-32 px-4 sm:px-8 md:px-24 border-b border-border-glass bg-surface-dim">
+        <Reveal className="flex flex-col gap-8 sm:gap-14 max-w-7xl mx-auto">
           <div className="flex items-baseline gap-2 sm:gap-4 flex-wrap sm:flex-nowrap">
-            <span className="text-primary-container font-mono text-lg sm:text-xl shrink-0">[02]</span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl uppercase break-words hyphens-auto">Technical Architecture</h2>
+            <span className="text-primary-container font-mono text-sm sm:text-lg shrink-0">[02]</span>
+            <h2 className="text-[clamp(1.75rem,5.5vw,4.5rem)] uppercase break-words hyphens-auto leading-tight">Technical Architecture</h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {skillsData.map((category) => (
-              <div key={category.name} className="flex flex-col gap-6">
-                <h3 className="text-xl font-mono text-primary border-b border-border-glass pb-4 uppercase">
+              <div key={category.name} className="flex flex-col gap-4 sm:gap-6">
+                <h3 className="text-base sm:text-xl font-mono text-primary border-b border-border-glass pb-3 sm:pb-4 uppercase">
                   // {category.name}
                 </h3>
-                <ul className="flex flex-col gap-4">
+                <ul className="flex flex-col gap-2.5 sm:gap-4">
                   {category.skills.map(skill => (
-                    <li key={skill} className="text-body-md text-on-surface font-sans flex items-center gap-3">
-                      <span className="h-px w-4 bg-outline-variant"></span>
+                    <li key={skill} className="text-sm sm:text-base text-on-surface font-sans flex items-center gap-3">
+                      <span className="h-px w-3 sm:w-4 bg-outline-variant"></span>
                       {skill}
                     </li>
                   ))}
@@ -396,14 +401,14 @@ export default async function Home() {
       </section>
 
       {/* Achievements Section */}
-      <section id="achievements" className="w-full py-24 sm:py-32 px-4 sm:px-8 md:px-24 bg-surface">
-        <Reveal className="flex flex-col gap-16 max-w-7xl mx-auto">
+      <section id="achievements" className="w-full py-14 sm:py-24 lg:py-32 px-4 sm:px-8 md:px-24 bg-surface">
+        <Reveal className="flex flex-col gap-8 sm:gap-14 max-w-7xl mx-auto">
           <div className="flex items-baseline gap-2 sm:gap-4 flex-wrap sm:flex-nowrap">
-            <span className="text-primary-container font-mono text-lg sm:text-xl shrink-0">[03]</span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl uppercase break-words hyphens-auto">Operational Milestones</h2>
+            <span className="text-primary-container font-mono text-sm sm:text-lg shrink-0">[03]</span>
+            <h2 className="text-[clamp(1.75rem,5.5vw,4.5rem)] uppercase break-words hyphens-auto leading-tight">Operational Milestones</h2>
           </div>
 
-          <div className="flex flex-col gap-8">
+          <div className="flex flex-col gap-4 sm:gap-8">
             {achievements.filter(a => ['Open Source', 'Internship'].includes(a.type)).map((item) => (
               <ExpandableMilestone 
                 key={item.id} 
@@ -418,19 +423,19 @@ export default async function Home() {
       </section>
 
       {/* Certifications 3D Slider Section */}
-      <section id="certifications" className="w-full py-24 sm:py-32 bg-background border-b border-border-glass overflow-hidden">
-        <Reveal className="flex flex-col gap-8 max-w-7xl mx-auto px-4 sm:px-8 md:px-24">
+      <section id="certifications" className="w-full py-14 sm:py-24 lg:py-32 bg-background border-b border-border-glass overflow-hidden">
+        <Reveal className="flex flex-col gap-6 sm:gap-8 max-w-7xl mx-auto px-4 sm:px-8 md:px-24">
           <div className="flex items-baseline gap-2 sm:gap-4 flex-wrap sm:flex-nowrap">
-            <span className="text-primary-container font-mono text-lg sm:text-xl shrink-0">[04]</span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl uppercase break-words hyphens-auto">Certifications & Awards</h2>
+            <span className="text-primary-container font-mono text-sm sm:text-lg shrink-0">[04]</span>
+            <h2 className="text-[clamp(1.75rem,5.5vw,4.5rem)] uppercase break-words hyphens-auto leading-tight">Certifications &amp; Awards</h2>
           </div>
         </Reveal>
         <Certificates3DSlider certificates={achievements.filter(a => Boolean(a.image))} />
       </section>
 
       {/* Contact Section */}
-      <section id="contact" className="w-full py-24 sm:py-32 px-4 sm:px-8 md:px-24 bg-surface-dim border-b border-border-glass">
-        <Reveal className="flex flex-col gap-16 max-w-7xl mx-auto items-center">
+      <section id="contact" className="w-full py-14 sm:py-24 lg:py-32 px-4 sm:px-8 md:px-24 bg-surface-dim border-b border-border-glass">
+        <Reveal className="flex flex-col gap-8 sm:gap-14 max-w-7xl mx-auto items-center">
           <ContactForm />
         </Reveal>
       </section>

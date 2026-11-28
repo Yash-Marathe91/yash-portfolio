@@ -41,10 +41,10 @@ export default function ExpandableMilestone({ item }: MilestoneProps) {
       <motion.div 
         layout
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex flex-col border transition-all duration-300 gap-6 cursor-pointer group relative overflow-hidden rounded-sm ${
+        className={`flex flex-col border transition-all duration-300 gap-4 sm:gap-6 cursor-pointer group relative overflow-hidden rounded-sm ${
           isOpen 
-            ? 'border-primary/60 bg-surface-elevated/70 shadow-[0_0_30px_rgba(201,42,42,0.15)] p-6 sm:p-8' 
-            : 'border-border-glass hover:border-primary/40 hover:bg-surface-elevated/40 p-6 sm:p-8'
+            ? 'border-primary/60 bg-surface-elevated/70 shadow-[0_0_30px_rgba(201,42,42,0.15)] p-4 sm:p-7' 
+            : 'border-border-glass hover:border-primary/40 hover:bg-surface-elevated/40 p-4 sm:p-7'
         }`}
       >
         {/* Subtle accent bar on active */}
@@ -73,7 +73,7 @@ export default function ExpandableMilestone({ item }: MilestoneProps) {
                 </span>
               )}
             </div>
-            <h3 className="text-xl sm:text-2xl font-heading uppercase text-foreground group-hover:text-primary transition-colors flex items-center gap-3">
+            <h3 className="text-lg sm:text-2xl font-heading uppercase text-foreground group-hover:text-primary transition-colors flex items-center gap-2 sm:gap-3">
               {item.title}
               <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2 }} className="text-on-surface-variant">
                 <ChevronDown className="w-5 h-5" />

@@ -36,13 +36,13 @@ export default function AiAssistant() {
     return (
       <button 
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-8 right-8 z-50 bg-surface-elevated border border-border-glass p-4 rounded-none hover:border-primary transition-colors group flex items-center gap-3"
+        className="fixed bottom-4 right-4 sm:bottom-8 sm:right-8 z-50 bg-surface-elevated border border-border-glass px-3 py-2.5 sm:p-4 rounded-none hover:border-primary transition-colors group flex items-center gap-2 sm:gap-3 shadow-lg cursor-pointer"
       >
-        <span className="relative flex h-3 w-3">
+        <span className="relative flex h-2.5 w-2.5 sm:h-3 sm:w-3">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-3 w-3 bg-primary-container"></span>
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-primary-container"></span>
         </span>
-        <span className="font-mono text-technical-label text-on-surface uppercase">Ask Yash AI</span>
+        <span className="font-mono text-[10px] sm:text-xs text-on-surface uppercase tracking-wider">Ask Yash AI</span>
       </button>
     );
   }

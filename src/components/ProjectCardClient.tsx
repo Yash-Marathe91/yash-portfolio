@@ -229,9 +229,11 @@ export default function ProjectCardClient({
               <span className="font-mono text-[9px] tracking-wider uppercase bg-black/80 backdrop-blur-md border border-primary/30 text-primary px-1.5 py-0.5">
                 {projectCode}
               </span>
-              <span className="font-mono text-[9px] tracking-wider uppercase bg-black/80 backdrop-blur-md border border-border-glass text-on-surface px-1.5 py-0.5 truncate max-w-[60%]">
-                {project.category || "Full Stack"}
-              </span>
+              {project.category && (
+                <span className="font-mono text-[9px] tracking-wider uppercase bg-black/80 backdrop-blur-md border border-border-glass text-on-surface px-1.5 py-0.5 truncate max-w-[60%]">
+                  {project.category}
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -268,7 +270,7 @@ export default function ProjectCardClient({
               <span />
             )}
             <span className="text-primary/80 uppercase truncate max-w-[110px]">
-              {project.category || "Full Stack"}
+              {project.category || ""}
             </span>
           </div>
 
