@@ -4,9 +4,23 @@ import { useEffect, useRef, useState, ReactNode } from "react";
 
 interface KineticHeroStageProps {
   children: ReactNode;
+  avatarUrl?: string;
+  orbitText?: string;
+  fullName?: string;
+  badgeSubtitle?: string;
 }
 
-export default function KineticHeroStage({ children }: KineticHeroStageProps) {
+export default function KineticHeroStage({
+  children,
+  avatarUrl,
+  orbitText,
+  fullName = "YASH MARATHE",
+  badgeSubtitle = "矢手 (SYSTEMS ENGINEER)",
+}: KineticHeroStageProps) {
+  const resolvedAvatar = avatarUrl || "/pic.png";
+  const resolvedOrbitText =
+    orbitText ||
+    "✦ AI SYSTEMS ENGINEER ✦ FULL STACK DEVELOPER ✦ SCALABLE ARCHITECTURES ✦ HIGH PERFORMANCE SYSTEMS";
   const containerRef = useRef<HTMLElement | null>(null);
   const charLayerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -253,17 +267,18 @@ export default function KineticHeroStage({ children }: KineticHeroStageProps) {
           ref={photoStageRef}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          className={`relative w-[280px] sm:w-[360px] md:w-[440px] lg:w-[480px] aspect-square flex-shrink-0 flex items-center justify-center p-2 transition-all duration-700 ${
+          className={`relative w-[270px] sm:w-[360px] md:w-[440px] lg:w-[480px] flex-shrink-0 flex flex-col items-center justify-center p-2 transition-all duration-700 ${
             isPhotoActive ? "scale-105" : "scale-100"
           }`}
         >
           {/* Parallax Layer for 3D lerped mouse tilt */}
           <div
             ref={charLayerRef}
-            className="relative w-full h-full z-10 transition-transform duration-200 ease-out will-change-transform flex items-center justify-center group"
+            className="relative w-full z-10 transition-transform duration-200 ease-out will-change-transform flex flex-col items-center justify-center group"
           >
             {/* SVG Organic Blob Photo Frame with Orbiting Technical Text & Extended ViewBox */}
-            <svg
+            <div className="relative w-full aspect-square flex items-center justify-center">
+              <svg
               viewBox="-20 -20 240 240"
               xmlns="http://www.w3.org/2000/svg"
               aria-label="Yash Marathe Photo Stage"
@@ -301,9 +316,9 @@ export default function KineticHeroStage({ children }: KineticHeroStageProps) {
                 }`}
               />
 
-              {/* Yash's Photo (pic.png) clipped by Organic Blob Shape */}
+              {/* Yash's Photo clipped by Organic Blob Shape */}
               <image
-                href="/pic.png"
+                href={resolvedAvatar}
                 x="-15"
                 y="-78"
                 width="230"
@@ -329,22 +344,23 @@ export default function KineticHeroStage({ children }: KineticHeroStageProps) {
                 }`}
               >
                 <textPath href="#blobTextPath" startOffset="0%">
-                  ✦ AI SYSTEMS ENGINEER ✦ FULL STACK DEVELOPER ✦ SCALABLE ARCHITECTURES ✦ HIGH PERFORMANCE SYSTEMS
+                  {resolvedOrbitText}
                   <animate attributeName="startOffset" from="0%" to="100%" dur="22s" repeatCount="indefinite" />
                 </textPath>
                 <textPath href="#blobTextPath" startOffset="100%">
-                  ✦ AI SYSTEMS ENGINEER ✦ FULL STACK DEVELOPER ✦ SCALABLE ARCHITECTURES ✦ HIGH PERFORMANCE SYSTEMS
+                  {resolvedOrbitText}
                   <animate attributeName="startOffset" from="-100%" to="0%" dur="22s" repeatCount="indefinite" />
                 </textPath>
               </text>
             </svg>
+            </div>
 
-            {/* Bottom Cyber Badge Overlay */}
-            <div className="absolute bottom-2 inset-x-8 z-20 pointer-events-none flex items-center justify-center font-mono text-[10px] text-white/80">
-              <div className="flex items-center gap-2 bg-[#06050a]/90 border border-white/15 px-3 py-1.5 rounded-full backdrop-blur-md shadow-lg">
-                <span className="text-primary font-bold">YASH MARATHE</span>
+            {/* Bottom Cyber Badge (Cleanly spaced below photo on all viewports) */}
+            <div className="mt-4 sm:mt-2 md:-mt-2 lg:-mt-4 z-20 pointer-events-none flex items-center justify-center font-mono text-[9px] sm:text-[10px] text-white/80 max-w-full">
+              <div className="flex items-center gap-1.5 sm:gap-2 bg-[#06050a]/90 border border-white/15 px-3 py-1.5 rounded-full backdrop-blur-md shadow-lg whitespace-nowrap">
+                <span className="text-primary font-bold">{fullName}</span>
                 <span className="text-white/30">•</span>
-                <span className="text-white/60">矢手 (SYSTEMS ENGINEER)</span>
+                <span className="text-white/60">{badgeSubtitle}</span>
               </div>
             </div>
           </div>

@@ -69,8 +69,8 @@ export default function Navbar() {
   };
 
   return (
-    <nav className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-background/90 backdrop-blur-md border-b border-border-glass py-4' : 'max-md:bg-background max-md:border-b max-md:border-border-glass md:bg-transparent py-4 md:py-6'}`}>
-      <div className="w-full mx-auto px-6 md:px-12 flex justify-between items-center relative">
+    <nav className={`fixed top-0 left-0 w-full z-[999] isolate transform-gpu transition-all duration-300 ${scrolled ? 'bg-background/95 backdrop-blur-md border-b border-border-glass py-4' : 'max-md:bg-background max-md:border-b max-md:border-border-glass md:bg-transparent py-4 md:py-6'}`}>
+      <div className="w-full mx-auto px-6 md:px-12 flex justify-between items-center relative z-[1001]">
         {/* Logo - Left */}
         <div className="flex-1 flex justify-start items-center gap-3 md:gap-5">
           <Link href="#home" onClick={(e) => handleClick(e, '#home')} className="text-xl md:text-2xl font-heading uppercase tracking-wider text-foreground whitespace-nowrap z-50">
@@ -134,16 +134,25 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Navigation Dropdown - Right Aligned Tech Panel */}
+      {/* Mobile Navigation Backdrop & Dropdown - Right Aligned Tech Panel */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8, y: -20, transformOrigin: "top right" }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8, y: -20 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="absolute top-[calc(100%+10px)] right-4 w-44 bg-surface-elevated/90 backdrop-blur-2xl border border-primary/20 shadow-[0_0_40px_rgba(255,180,172,0.1)] rounded-xl lg:hidden flex flex-col overflow-hidden z-50 p-2"
-          >
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[998] lg:hidden"
+              aria-hidden="true"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8, y: -20, transformOrigin: "top right" }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.8, y: -20 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="absolute top-[calc(100%+10px)] right-4 w-48 bg-[#161616]/98 backdrop-blur-2xl border border-primary/30 shadow-[0_12px_40px_rgba(0,0,0,0.85)] rounded-xl lg:hidden flex flex-col overflow-hidden z-[1002] p-2"
+            >
             <div className="flex flex-col gap-1">
               {navItems.map((item, i) => {
                 const isActive = activeSection === item.href.substring(1);
@@ -194,6 +203,7 @@ export default function Navbar() {
               </motion.div>
             </div>
           </motion.div>
+          </>
         )}
       </AnimatePresence>
     </nav>
