@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Loader2, UploadCloud, Save, UserCircle, FileText, CheckCircle2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import SocialProfilesManager from '@/components/admin/SocialProfilesManager';
 
 export default function ProfileManager() {
   const [profile, setProfile] = useState<any>(null);
@@ -22,11 +23,23 @@ export default function ProfileManager() {
       const { data, error } = await supabase
         .from('profile_settings')
         .select('*')
+        .order('id', { ascending: true })
         .limit(1)
-        .single();
+        .maybeSingle();
       
       if (error) throw error;
-      setProfile(data);
+      setProfile(data || {
+        full_name: 'YASH MARATHE',
+        hero_title: '',
+        bio: '',
+        github_url: '',
+        linkedin_url: '',
+        contact_email: '',
+        availability_status: '',
+        avatar_url: '',
+        orbit_text: '',
+        badge_subtitle: ''
+      });
     } catch (error) {
       console.error("Error fetching profile:", error);
     } finally {
@@ -44,20 +57,45 @@ export default function ProfileManager() {
     setSuccessMsg(null);
 
     try {
-      const { error } = await supabase
-        .from('profile_settings')
-        .update({
-          full_name: profile.full_name,
-          hero_title: profile.hero_title,
-          bio: profile.bio,
-          github_url: profile.github_url,
-          linkedin_url: profile.linkedin_url,
-          contact_email: profile.contact_email,
-          availability_status: profile.availability_status
-        })
-        .eq('id', profile.id);
+      if (profile.id) {
+        const { error } = await supabase
+          .from('profile_settings')
+          .update({
+            full_name: profile.full_name,
+            hero_title: profile.hero_title,
+            bio: profile.bio,
+            github_url: profile.github_url,
+            linkedin_url: profile.linkedin_url,
+            contact_email: profile.contact_email,
+            availability_status: profile.availability_status,
+            avatar_url: profile.avatar_url || null,
+            orbit_text: profile.orbit_text || null,
+            badge_subtitle: profile.badge_subtitle || null
+          })
+          .eq('id', profile.id);
 
-      if (error) throw error;
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase
+          .from('profile_settings')
+          .insert([{
+            full_name: profile.full_name || 'YASH MARATHE',
+            hero_title: profile.hero_title,
+            bio: profile.bio,
+            github_url: profile.github_url,
+            linkedin_url: profile.linkedin_url,
+            contact_email: profile.contact_email,
+            availability_status: profile.availability_status,
+            avatar_url: profile.avatar_url || null,
+            orbit_text: profile.orbit_text || null,
+            badge_subtitle: profile.badge_subtitle || null
+          }])
+          .select()
+          .single();
+
+        if (error) throw error;
+        if (data) setProfile(data);
+      }
       setSuccessMsg("Profile information updated successfully!");
       
       setTimeout(() => setSuccessMsg(null), 3000);
@@ -66,6 +104,31 @@ export default function ProfileManager() {
       alert("Failed to save profile. Check console for details.");
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const file = e.target.files[0];
+    setIsUploading(true);
+    setSuccessMsg(null);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const filePath = `avatars/avatar-${Date.now()}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage
+        .from('portfolio-assets')
+        .upload(filePath, file, { upsert: true });
+      if (uploadError) throw uploadError;
+      const { data: { publicUrl } } = supabase.storage
+        .from('portfolio-assets')
+        .getPublicUrl(filePath);
+      setProfile({ ...profile, avatar_url: publicUrl });
+      setSuccessMsg('Hero photo uploaded! Click "Save Changes" to publish.');
+    } catch (error) {
+      console.error('Error uploading hero photo:', error);
+      alert('Failed to upload hero photo.');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -251,6 +314,62 @@ export default function ProfileManager() {
           />
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="flex flex-col gap-2">
+            <label className="text-xs uppercase text-on-surface-variant tracking-wider">Hero Orbiting Text</label>
+            <input
+              type="text"
+              name="orbit_text"
+              value={profile.orbit_text || ''}
+              onChange={handleChange}
+              placeholder="✦ AI SYSTEMS ENGINEER ✦ FULL STACK DEVELOPER..."
+              className="bg-background border border-border-glass px-4 py-3 text-sm focus:outline-none focus:border-primary-container transition-colors"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-xs uppercase text-on-surface-variant tracking-wider">Photo Badge Subtitle</label>
+            <input
+              type="text"
+              name="badge_subtitle"
+              value={profile.badge_subtitle || ''}
+              onChange={handleChange}
+              placeholder="e.g. 矢手 (SYSTEMS ENGINEER)"
+              className="bg-background border border-border-glass px-4 py-3 text-sm focus:outline-none focus:border-primary-container transition-colors"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label className="text-xs uppercase text-on-surface-variant tracking-wider">Hero Portrait Photo (Optional — defaults to /pic.png)</label>
+          <div className="flex flex-wrap items-center gap-4">
+            <img
+              src={profile.avatar_url || '/pic.png'}
+              alt="Hero Portrait Preview"
+              className="w-16 h-16 object-cover border border-border-glass rounded-full"
+            />
+            <label className="flex items-center gap-2 bg-surface-elevated border border-border-glass hover:border-primary px-4 py-2.5 text-xs font-mono uppercase cursor-pointer transition-colors">
+              <UploadCloud className="w-4 h-4 text-primary" />
+              <span>Upload New Photo</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarUpload}
+                disabled={isUploading}
+                className="hidden"
+              />
+            </label>
+            {profile.avatar_url && (
+              <button
+                type="button"
+                onClick={() => setProfile({ ...profile, avatar_url: '' })}
+                className="text-xs font-mono text-error hover:underline cursor-pointer"
+              >
+                Reset to Default
+              </button>
+            )}
+          </div>
+        </div>
+
         <h2 className="text-xl font-heading uppercase mt-4">Contact & Social Links</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -297,6 +416,9 @@ export default function ProfileManager() {
           </button>
         </div>
       </form>
+
+      {/* Platform Profiles & Custom PNG Logos */}
+      <SocialProfilesManager />
     </div>
   );
 }

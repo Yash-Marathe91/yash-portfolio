@@ -17,8 +17,8 @@ export const skillsData: SkillCategory[] = [
     skills: ["Node.js", "Supabase", "PostgreSQL", "REST APIs", "System Design"]
   },
   {
-    name: "Robotics & Hardware",
-    skills: ["IoT", "Microcontrollers", "C++", "Sensor Integration"]
+    name: "Cloud & DevOps",
+    skills: ["Docker", "CI/CD", "Linux", "Cloud Deployment"]
   },
   {
     name: "3D & Creative Coding",

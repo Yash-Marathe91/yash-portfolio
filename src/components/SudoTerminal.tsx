@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 
 const vfs: Record<string, string> = {
   'resume.pdf': '[BINARY FILE] - Use "cat resume.pdf" to open securely.',
-  'about.md': '# Yash Marathe\n> AI Systems Engineer & Full Stack Developer\n> Building intelligent systems, scalable architectures, and next-gen robotics.',
+  'about.md': '# Yash Marathe\n> AI Systems Engineer & Full Stack Developer\n> Building intelligent systems, scalable architectures, and high-performance web platforms.',
   'contact.json': '{\n  "email": "hello@yashmarathe.com",\n  "status": "Available for new connections",\n  "location": "Earth"\n}',
   'secrets.log': '[192.168.1.1] - Unauthorized login attempt blocked.\n[10.0.0.5] - Quantum core stabilized.\n[127.0.0.1] - Coffee machine API unreachable.',
 };

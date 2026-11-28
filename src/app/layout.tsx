@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     default: 'Yash Marathe | AI Systems Engineer & Full Stack Developer',
     template: '%s | Yash Marathe',
   },
-  description: 'Official portfolio of Yash Marathe — AI Systems Engineer, Full Stack Developer, and Open Source Contributor. Building intelligent neural systems, distributed scalable architectures, and next-generation robotics.',
+  description: 'Official portfolio of Yash Marathe — AI Systems Engineer, Full Stack Developer, and Open Source Contributor. Building intelligent neural systems, distributed scalable architectures, and high-performance web applications.',
   keywords: [
     'Yash Marathe',
     'Yash Ramesh Marathe',
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     'TypeScript',
     'Deep Learning',
     'Distributed Systems',
-    'Robotics',
+    'Cloud Architecture',
     'GSSoC Contributor',
     'CodeAlpha Intern',
     'Portfolio',
@@ -104,7 +104,7 @@ const jsonLd = {
       "url": siteUrl,
       "image": `${siteUrl}/pic.png`,
       "jobTitle": "AI Systems Engineer & Full Stack Developer",
-      "description": "AI Systems Engineer and Full Stack Developer specialized in scalable architectures, distributed platforms, machine learning, and next-generation robotics.",
+      "description": "AI Systems Engineer and Full Stack Developer specialized in scalable architectures, distributed platforms, machine learning, and modern full-stack web engineering.",
       "sameAs": [
         "https://github.com/Yash-Marathe91",
         "https://leetcode.com/u/yash_still_exists/",
@@ -127,7 +127,7 @@ const jsonLd = {
         "PostgreSQL",
         "Docker",
         "Distributed Systems",
-        "Robotics"
+        "Cloud Architecture"
       ]
     },
     {

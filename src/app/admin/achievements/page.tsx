@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 
 export default function AchievementsManager() {
   const [achievements, setAchievements] = useState<any[]>([]);
+  const [projectsList, setProjectsList] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -21,7 +22,8 @@ export default function AchievementsManager() {
     description: '',
     credential_url: '',
     image_url: '',
-    is_featured: true
+    is_featured: true,
+    linked_projects: [] as string[]
   });
 
   const supabase = createClient();
@@ -33,14 +35,21 @@ export default function AchievementsManager() {
   const fetchData = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('achievements')
-        .select('*')
-        .order('order_index', { ascending: true, nullsFirst: false })
-        .order('issue_date', { ascending: false });
+      const [achRes, projRes] = await Promise.all([
+        supabase
+          .from('achievements')
+          .select('*')
+          .order('order_index', { ascending: true, nullsFirst: false })
+          .order('issue_date', { ascending: false }),
+        supabase
+          .from('projects')
+          .select('id, slug, title')
+          .order('sort_order', { ascending: true })
+      ]);
 
-      if (error) throw error;
-      setAchievements(data || []);
+      if (achRes.error) throw achRes.error;
+      setAchievements(achRes.data || []);
+      setProjectsList(projRes.data || []);
     } catch (error) {
       console.error("Error fetching achievements:", error);
     } finally {
@@ -90,7 +99,8 @@ export default function AchievementsManager() {
         description: formData.description,
         credential_url: formData.credential_url,
         image_url: formData.image_url,
-        is_featured: formData.is_featured
+        is_featured: formData.is_featured,
+        linked_projects: formData.linked_projects
       };
 
       if (formData.id) {
@@ -125,7 +135,7 @@ export default function AchievementsManager() {
   const resetForm = () => {
     setFormData({
       id: '', title: '', issuer: '', type: 'certification', issue_date: '',
-      description: '', credential_url: '', image_url: '', is_featured: true
+      description: '', credential_url: '', image_url: '', is_featured: true, linked_projects: []
     });
     setIsFormOpen(false);
   };
@@ -140,10 +150,20 @@ export default function AchievementsManager() {
       description: achievement.description || '',
       credential_url: achievement.credential_url || '',
       image_url: achievement.image_url || '',
-      is_featured: achievement.is_featured
+      is_featured: achievement.is_featured,
+      linked_projects: Array.isArray(achievement.linked_projects) ? achievement.linked_projects : []
     });
     setIsFormOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const toggleLinkedProject = (slug: string) => {
+    setFormData(prev => ({
+      ...prev,
+      linked_projects: prev.linked_projects.includes(slug)
+        ? prev.linked_projects.filter(s => s !== slug)
+        : [...prev.linked_projects, slug]
+    }));
   };
 
   const moveAchievement = async (type: string, index: number, direction: 'up' | 'down') => {
@@ -329,6 +349,34 @@ export default function AchievementsManager() {
                 </div>
               </div>
             </div>
+
+            {/* Linked Projects (for Internships / Milestones) */}
+            {projectsList.length > 0 && (
+              <div className="flex flex-col gap-3 pt-2 border-t border-border-glass">
+                <label className="text-xs uppercase text-on-surface-variant tracking-wider">
+                  Linked Projects / Deliverables (Shown when milestone is expanded)
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {projectsList.map((proj) => {
+                    const selected = formData.linked_projects.includes(proj.slug);
+                    return (
+                      <button
+                        key={proj.id}
+                        type="button"
+                        onClick={() => toggleLinkedProject(proj.slug)}
+                        className={`px-3 py-1.5 text-xs font-mono uppercase border transition-colors cursor-pointer ${
+                          selected
+                            ? 'bg-primary/20 border-primary text-primary'
+                            : 'bg-background border-border-glass text-on-surface-variant hover:border-primary/50'
+                        }`}
+                      >
+                        {proj.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="flex justify-end pt-6">
               <button

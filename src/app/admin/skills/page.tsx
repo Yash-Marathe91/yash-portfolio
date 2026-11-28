@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { Loader2, Plus, Trash2, Database, Save } from 'lucide-react';
+import { Loader2, Plus, Trash2, Database, Save, ArrowUp, ArrowDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function SkillsManager() {
@@ -53,9 +53,13 @@ export default function SkillsManager() {
     if (!newCategoryName.trim()) return;
 
     try {
+      const nextOrder = categories.length > 0
+        ? Math.max(...categories.map(c => c.sort_order ?? 0)) + 1
+        : 0;
+
       const { data, error } = await supabase
         .from('skill_categories')
-        .insert([{ name: newCategoryName.trim() }])
+        .insert([{ name: newCategoryName.trim(), sort_order: nextOrder }])
         .select()
         .single();
 
@@ -66,6 +70,37 @@ export default function SkillsManager() {
     } catch (error) {
       console.error("Error adding category:", error);
       alert("Failed to add category.");
+    }
+  };
+
+  const handleMoveCategory = async (index: number, direction: 'up' | 'down') => {
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= categories.length) return;
+
+    const reordered = [...categories];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+
+    const updatedWithOrder = reordered.map((cat, idx) => ({
+      ...cat,
+      sort_order: idx
+    }));
+
+    setCategories(updatedWithOrder);
+
+    try {
+      await Promise.all(
+        updatedWithOrder.map((cat) =>
+          supabase
+            .from('skill_categories')
+            .update({ sort_order: cat.sort_order })
+            .eq('id', cat.id)
+        )
+      );
+    } catch (error) {
+      console.error("Error reordering categories:", error);
+      alert("Failed to save category order.");
+      fetchData();
     }
   };
 
@@ -221,24 +256,50 @@ export default function SkillsManager() {
               No categories found. Create one to start adding skills.
             </div>
           ) : (
-            categories.map(category => (
+            categories.map((category, index) => (
               <motion.div 
                 key={category.id}
+                layout
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-surface border border-border-glass p-6"
               >
-                <div className="flex justify-between items-center mb-6 pb-4 border-b border-border-glass">
-                  <h3 className="text-xl font-heading uppercase text-primary">
-                    // {category.name}
-                  </h3>
-                  <button 
-                    onClick={() => handleDeleteCategory(category.id)}
-                    className="text-error/50 hover:text-error transition-colors"
-                    title="Delete Category"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                <div className="flex justify-between items-center mb-6 pb-4 border-b border-border-glass gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-mono px-2 py-0.5 bg-background border border-border-glass text-on-surface-variant">
+                      #{index + 1}
+                    </span>
+                    <h3 className="text-xl font-heading uppercase text-primary">
+                      // {category.name}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleMoveCategory(index, 'up')}
+                      disabled={index === 0}
+                      className="p-1.5 border border-border-glass text-on-surface-variant hover:text-primary hover:border-primary transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                      title="Move Category Up"
+                    >
+                      <ArrowUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveCategory(index, 'down')}
+                      disabled={index === categories.length - 1}
+                      className="p-1.5 border border-border-glass text-on-surface-variant hover:text-primary hover:border-primary transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                      title="Move Category Down"
+                    >
+                      <ArrowDown className="w-4 h-4" />
+                    </button>
+                    <button 
+                      onClick={() => handleDeleteCategory(category.id)}
+                      className="p-1.5 text-error/50 hover:text-error transition-colors cursor-pointer"
+                      title="Delete Category"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 
                 <div className="flex flex-col gap-4">
