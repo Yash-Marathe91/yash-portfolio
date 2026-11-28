@@ -6,9 +6,11 @@ export interface Project {
   github: string;
   demo?: string;
   architecture?: string;
+  longDescription?: string;
   images: string[];
   metrics: { label: string; value: string }[];
-  category: "Full Stack" | "AI" | "Robotics" | "Other";
+  highlights?: string[];
+  category: string;
 }
 
 export const projects: Project[] = [

@@ -1,32 +1,88 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { ArrowRight } from "lucide-react";
 
-export default function ProjectGridClient({ cards }: { cards: React.ReactNode[] }) {
-  const [showAll, setShowAll] = useState(false);
+export interface ProjectGridItem {
+  id: string;
+  category: string;
+  node: React.ReactNode;
+}
 
-  const displayedCards = showAll ? cards : cards.slice(0, 4);
+export default function ProjectGridClient({
+  items,
+}: {
+  items: ProjectGridItem[];
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
+
+  const categories = useMemo(() => {
+    const unique = Array.from(
+      new Set(items.map((item) => item.category || "Full Stack"))
+    );
+    return ["ALL", ...unique];
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    if (selectedCategory === "ALL") return items;
+    return items.filter(
+      (item) => (item.category || "Full Stack") === selectedCategory
+    );
+  }, [items, selectedCategory]);
+
+  const displayedItems = showAll ? filteredItems : filteredItems.slice(0, 8);
 
   return (
-    <div className="flex flex-col gap-12 w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {cards.length === 0 ? (
+    <div className="flex flex-col gap-10 w-full">
+      {/* Category Filter Tabs */}
+      {categories.length > 2 && (
+        <div className="flex flex-wrap items-center gap-2.5">
+          {categories.map((cat) => {
+            const active = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(cat);
+                  setShowAll(false);
+                }}
+                className={`px-4 py-2 text-xs font-mono uppercase tracking-widest border transition-all cursor-pointer ${
+                  active
+                    ? "bg-primary-container text-on-primary-container border-primary"
+                    : "bg-surface-elevated/60 text-on-surface-variant border-border-glass hover:border-primary/50 hover:text-foreground"
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        {items.length === 0 ? (
           <div className="col-span-full py-12 text-on-surface-variant font-mono uppercase tracking-widest text-center">
             Fetching projects from database...
           </div>
+        ) : displayedItems.length === 0 ? (
+          <div className="col-span-full py-12 text-on-surface-variant font-mono uppercase tracking-widest text-center">
+            No projects in this category yet.
+          </div>
         ) : (
-          displayedCards
+          displayedItems.map((item) => <div key={item.id}>{item.node}</div>)
         )}
       </div>
-      
-      {cards.length > 4 && !showAll && (
-        <div className="flex justify-center mt-4">
+
+      {filteredItems.length > 8 && !showAll && (
+        <div className="flex justify-center mt-2">
           <button
             onClick={() => setShowAll(true)}
-            className="group relative z-50 flex items-center justify-center gap-3 border border-border-glass text-on-surface px-8 py-4 uppercase hover:bg-surface-elevated transition-colors w-full md:w-auto text-center font-mono text-sm tracking-widest cursor-pointer"
+            className="group relative z-10 flex items-center justify-center gap-3 border border-border-glass text-on-surface px-8 py-4 uppercase hover:bg-surface-elevated hover:border-primary transition-colors w-full md:w-auto text-center font-mono text-sm tracking-widest cursor-pointer"
           >
-            View More Projects <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            View More Projects ({filteredItems.length - 8} more)
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
       )}

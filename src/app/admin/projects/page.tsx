@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { Loader2, Plus, Trash2, FolderKanban, Save, Edit, ExternalLink, Image as ImageIcon } from 'lucide-react';
+import { Loader2, Plus, Trash2, FolderKanban, Save, Edit, ExternalLink, Image as ImageIcon, ArrowUp, ArrowDown, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function ProjectsManager() {
@@ -22,7 +22,10 @@ export default function ProjectsManager() {
     live_url: '',
     github_url: '',
     status: 'published',
+    category: 'Full Stack',
     thumbnail_url: '',
+    gallery_urls: [] as string[],
+    metricsText: '',
     selectedSkills: [] as string[]
   });
 
@@ -37,7 +40,7 @@ export default function ProjectsManager() {
     try {
       // Fetch projects, skills, and the linking table
       const [projRes, skillsRes, techRes] = await Promise.all([
-        supabase.from('projects').select('*').order('created_at', { ascending: false }),
+        supabase.from('projects').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
         supabase.from('skills').select('id, name, category_id'),
         supabase.from('project_technologies').select('*')
       ]);
@@ -100,6 +103,69 @@ export default function ProjectsManager() {
     }
   };
 
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const files = Array.from(e.target.files);
+    setIsUploading(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const fileExt = file.name.split('.').pop();
+        const fileName = `gallery-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${fileExt}`;
+        const filePath = `projects/${fileName}`;
+        const { error: uploadError } = await supabase.storage
+          .from('portfolio-assets')
+          .upload(filePath, file);
+        if (uploadError) throw uploadError;
+        const { data: { publicUrl } } = supabase.storage
+          .from('portfolio-assets')
+          .getPublicUrl(filePath);
+        uploadedUrls.push(publicUrl);
+      }
+      setFormData(prev => ({
+        ...prev,
+        gallery_urls: [...prev.gallery_urls, ...uploadedUrls]
+      }));
+    } catch (error) {
+      console.error("Error uploading gallery images:", error);
+      alert("Failed to upload gallery image(s).");
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleMoveProject = async (index: number, direction: 'up' | 'down') => {
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= projects.length) return;
+
+    const reordered = [...projects];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+
+    const updatedWithOrder = reordered.map((proj, idx) => ({
+      ...proj,
+      sort_order: idx
+    }));
+
+    setProjects(updatedWithOrder);
+
+    try {
+      await Promise.all(
+        updatedWithOrder.map((proj) =>
+          supabase
+            .from('projects')
+            .update({ sort_order: proj.sort_order })
+            .eq('id', proj.id)
+        )
+      );
+    } catch (error) {
+      console.error("Error reordering projects:", error);
+      alert("Failed to save project order.");
+      fetchData();
+    }
+  };
+
   const toggleSkill = (skillId: string) => {
     setFormData(prev => {
       const isSelected = prev.selectedSkills.includes(skillId);
@@ -116,7 +182,12 @@ export default function ProjectsManager() {
     setIsSaving(true);
 
     try {
-      const projectData = {
+      const metricsArray = formData.metricsText
+        .split(',')
+        .map((m) => m.trim())
+        .filter(Boolean);
+
+      const projectData: any = {
         title: formData.title,
         slug: formData.slug,
         short_description: formData.short_description,
@@ -124,7 +195,10 @@ export default function ProjectsManager() {
         live_url: formData.live_url,
         github_url: formData.github_url,
         status: formData.status,
+        category: formData.category || 'Full Stack',
         thumbnail_url: formData.thumbnail_url,
+        gallery_urls: formData.gallery_urls,
+        metrics: metricsArray,
       };
 
       let projectId = formData.id;
@@ -136,7 +210,8 @@ export default function ProjectsManager() {
         // Delete old tech links
         await supabase.from('project_technologies').delete().eq('project_id', projectId);
       } else {
-        // Insert new
+        // Insert new at end
+        projectData.sort_order = projects.length;
         const { data, error } = await supabase.from('projects').insert([projectData]).select().single();
         if (error) throw error;
         projectId = data.id;
@@ -176,7 +251,8 @@ export default function ProjectsManager() {
   const resetForm = () => {
     setFormData({
       id: '', title: '', slug: '', short_description: '', long_description: '',
-      live_url: '', github_url: '', status: 'published', thumbnail_url: '', selectedSkills: []
+      live_url: '', github_url: '', status: 'published', category: 'Full Stack',
+      thumbnail_url: '', gallery_urls: [], metricsText: '', selectedSkills: []
     });
     setIsFormOpen(false);
   };
@@ -191,7 +267,10 @@ export default function ProjectsManager() {
       live_url: project.live_url || '',
       github_url: project.github_url || '',
       status: project.status || 'published',
+      category: project.category || 'Full Stack',
       thumbnail_url: project.thumbnail_url || '',
+      gallery_urls: Array.isArray(project.gallery_urls) ? project.gallery_urls : [],
+      metricsText: Array.isArray(project.metrics) ? project.metrics.join(', ') : '',
       selectedSkills: project.selectedSkills || []
     });
     setIsFormOpen(true);
@@ -292,7 +371,22 @@ export default function ProjectsManager() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="flex flex-col gap-2">
+                <label className="text-xs uppercase text-on-surface-variant tracking-wider">Category</label>
+                <select
+                  value={formData.category}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  className="bg-background border border-border-glass px-4 py-3 text-sm focus:outline-none focus:border-primary transition-colors uppercase font-mono"
+                >
+                  <option value="Full Stack">Full Stack</option>
+                  <option value="AI / ML">AI / ML</option>
+                  <option value="Data Science">Data Science</option>
+                  <option value="Distributed Systems">Distributed Systems</option>
+                  <option value="Open Source">Open Source</option>
+                  <option value="Backend & APIs">Backend &amp; APIs</option>
+                </select>
+              </div>
               <div className="flex flex-col gap-2">
                 <label className="text-xs uppercase text-on-surface-variant tracking-wider">Live URL</label>
                 <input
@@ -325,6 +419,17 @@ export default function ProjectsManager() {
               </div>
             </div>
 
+            <div className="flex flex-col gap-2">
+              <label className="text-xs uppercase text-on-surface-variant tracking-wider">Key Highlights / Metrics (comma separated)</label>
+              <input
+                type="text"
+                placeholder="e.g. 99% Accuracy, <120ms Latency, 10k+ Records"
+                value={formData.metricsText}
+                onChange={(e) => setFormData({ ...formData, metricsText: e.target.value })}
+                className="bg-background border border-border-glass px-4 py-3 text-sm focus:outline-none focus:border-primary transition-colors"
+              />
+            </div>
+
             {/* Thumbnail Upload */}
             <div className="flex flex-col gap-2">
               <label className="text-xs uppercase text-on-surface-variant tracking-wider">Project Thumbnail</label>
@@ -346,6 +451,42 @@ export default function ProjectsManager() {
                   </button>
                 </div>
                 {formData.thumbnail_url && <span className="text-xs text-primary truncate max-w-xs">{formData.thumbnail_url}</span>}
+              </div>
+            </div>
+
+            {/* Gallery Screenshots Upload */}
+            <div className="flex flex-col gap-3">
+              <label className="text-xs uppercase text-on-surface-variant tracking-wider">Additional Gallery Screenshots (Optional)</label>
+              <div className="flex flex-wrap items-center gap-3">
+                {formData.gallery_urls.map((url, idx) => (
+                  <div key={idx} className="relative w-24 h-14 border border-border-glass overflow-hidden group">
+                    <img src={url} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({
+                        ...prev,
+                        gallery_urls: prev.gallery_urls.filter((_, i) => i !== idx)
+                      }))}
+                      className="absolute top-0.5 right-0.5 bg-black/80 text-white p-0.5 hover:text-error cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleGalleryUpload}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                    disabled={isUploading}
+                  />
+                  <button type="button" className="bg-surface-elevated border border-border-glass px-4 py-2.5 flex items-center gap-2 text-xs uppercase font-mono hover:bg-surface-elevated/80">
+                    {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                    {isUploading ? 'Uploading...' : 'Add Screenshots'}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -392,9 +533,10 @@ export default function ProjectsManager() {
               No projects created yet. Click "New Project" to start building your portfolio.
             </div>
           ) : (
-            projects.map(project => (
+            projects.map((project, index) => (
               <motion.div 
                 key={project.id}
+                layout
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="bg-surface border border-border-glass flex flex-col overflow-hidden group"
@@ -431,9 +573,30 @@ export default function ProjectsManager() {
                 </div>
 
                 <div className="border-t border-border-glass p-3 flex justify-between items-center bg-surface-elevated/50">
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-mono px-2 py-0.5 bg-background border border-border-glass text-on-surface-variant">
+                      #{index + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveProject(index, 'up')}
+                      disabled={index === 0}
+                      className="p-1.5 border border-border-glass text-on-surface-variant hover:text-primary hover:border-primary transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                      title="Move Up"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveProject(index, 'down')}
+                      disabled={index === projects.length - 1}
+                      className="p-1.5 border border-border-glass text-on-surface-variant hover:text-primary hover:border-primary transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                      title="Move Down"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
                     {project.live_url && (
-                      <a href={project.live_url} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-2" title="View Live">
+                      <a href={project.live_url} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-primary transition-colors p-1.5" title="View Live">
                         <ExternalLink className="w-4 h-4" />
                       </a>
                     )}
