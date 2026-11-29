@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import CopyEmailButton from './CopyEmailButton';
 
-export default function ContactForm() {
+export default function ContactForm({ contactEmail }: { contactEmail?: string }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,9 +48,12 @@ export default function ContactForm() {
 
   return (
     <div className="bg-surface-elevated border border-border-glass p-5 sm:p-8 w-full max-w-2xl">
-      <div className="mb-6 sm:mb-8">
-        <h3 className="text-2xl sm:text-3xl font-heading uppercase text-foreground mb-2">Initialize Contact</h3>
-        <p className="text-body-md text-on-surface-variant font-mono text-xs sm:text-sm">&gt; Send an encrypted transmission to the main server.</p>
+      <div className="mb-6 sm:mb-8 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-2xl sm:text-3xl font-heading uppercase text-foreground mb-2">Initialize Contact</h3>
+          <p className="text-body-md text-on-surface-variant font-mono text-xs sm:text-sm">&gt; Send an encrypted transmission to the main server.</p>
+        </div>
+        {contactEmail && <CopyEmailButton email={contactEmail} compact />}
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-6">

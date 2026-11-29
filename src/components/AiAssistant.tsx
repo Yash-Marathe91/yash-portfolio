@@ -5,6 +5,13 @@ import { useState, useRef, useEffect } from 'react';
 import { Terminal, X, Minimize2, Maximize2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
+const STARTER_PROMPTS = [
+  "Summarize Yash's internships",
+  "Top AI & Full-Stack projects",
+  "Tech stack overview",
+  "How to contact Yash?",
+];
+
 export default function AiAssistant() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -72,8 +79,25 @@ export default function AiAssistant() {
             <div className="text-primary-container">
               &gt; AI System Initialized.<br/>
               &gt; Loading knowledge base... Done.<br/>
-              &gt; How can I assist you with Yash's profile?
+              &gt; How can I assist you with Yash&apos;s profile?
             </div>
+
+            {messages.length === 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {STARTER_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() =>
+                      sendMessage({ role: 'user', parts: [{ type: 'text', text: prompt }] })
+                    }
+                    className="text-left px-2.5 py-1.5 text-[10px] sm:text-[11px] font-mono border border-primary/30 bg-primary/5 hover:bg-primary/15 hover:border-primary text-primary transition-colors cursor-pointer"
+                  >
+                    &gt; {prompt}
+                  </button>
+                ))}
+              </div>
+            )}
             
             {messages.map((m) => {
               const textContent = (m as any).content || (m.parts?.filter((p: any) => p.type === 'text').map((p: any) => p.text).join('') || '');

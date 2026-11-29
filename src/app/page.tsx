@@ -8,7 +8,10 @@ import KineticHeroStage from '@/components/KineticHeroStage';
 import Certificates3DSlider from '@/components/Certificates3DSlider';
 import ExpandableMilestone from '@/components/ExpandableMilestone';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
-import { ArrowRight, Terminal, LineChart, Code2, Target, Award, Zap, MonitorPlay, GraduationCap } from 'lucide-react';
+import ResumeModalButton from '@/components/ResumeModalButton';
+import CopyEmailButton from '@/components/CopyEmailButton';
+import CodingTelemetry from '@/components/CodingTelemetry';
+import { ArrowRight, Terminal, LineChart, Code2, Target, Award, Zap, MonitorPlay, GraduationCap, Briefcase, FolderGit2 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 const GithubIcon = ({ className }: { className?: string }) => (
@@ -253,7 +256,23 @@ export default async function Home() {
 
   const renderPlatformLogo = (item: any, sizeClass = "w-6 h-6 sm:w-7 sm:h-7") => {
     if (item.logo_url) {
-      return (
+      // Extract GitHub & LeetCode usernames dynamically from socialProfiles / profile
+  const ghUrl =
+    socialProfiles.find((s: any) => (s.icon_key || s.platform_name || '').toLowerCase().includes('github'))?.profile_url ||
+    profile?.github_url ||
+    '';
+  const ghUsername = ghUrl.replace(/^https?:\/\/(www\.)?github\.com\//, '').split('/')[0] || 'Yash-Marathe91';
+
+  const lcUrl =
+    socialProfiles.find((s: any) => (s.icon_key || s.platform_name || '').toLowerCase().includes('leetcode'))?.profile_url ||
+    '';
+  const lcMatch = lcUrl.match(/leetcode\.com\/(?:u\/)?([^/?#]+)/i);
+  const lcUsername = lcMatch?.[1] || 'yash_still_exists';
+
+  const milestoneCount = achievements.filter(a => ['Open Source', 'Internship'].includes(a.type)).length;
+  const credentialCount = achievements.filter(a => Boolean(a.image)).length;
+
+  return (
         <img
           src={item.logo_url}
           alt={item.platform_name}
@@ -272,12 +291,44 @@ export default async function Home() {
     if (key.includes("credly")) return <CredlyIcon className="w-7 h-7 sm:w-8 sm:h-8" />;
     if (key.includes("devpost")) return <DevpostIcon className={sizeClass} />;
     if (key.includes("microsoft")) return <MicrosoftIcon className={sizeClass} />;
-    return (
+    // Extract GitHub & LeetCode usernames dynamically from socialProfiles / profile
+  const ghUrl =
+    socialProfiles.find((s: any) => (s.icon_key || s.platform_name || '').toLowerCase().includes('github'))?.profile_url ||
+    profile?.github_url ||
+    '';
+  const ghUsername = ghUrl.replace(/^https?:\/\/(www\.)?github\.com\//, '').split('/')[0] || 'Yash-Marathe91';
+
+  const lcUrl =
+    socialProfiles.find((s: any) => (s.icon_key || s.platform_name || '').toLowerCase().includes('leetcode'))?.profile_url ||
+    '';
+  const lcMatch = lcUrl.match(/leetcode\.com\/(?:u\/)?([^/?#]+)/i);
+  const lcUsername = lcMatch?.[1] || 'yash_still_exists';
+
+  const milestoneCount = achievements.filter(a => ['Open Source', 'Internship'].includes(a.type)).length;
+  const credentialCount = achievements.filter(a => Boolean(a.image)).length;
+
+  return (
       <span className="font-mono text-sm sm:text-base font-bold tracking-widest uppercase">
         {item.platform_name}
       </span>
     );
   };
+
+  // Extract GitHub & LeetCode usernames dynamically from socialProfiles / profile
+  const ghUrl =
+    socialProfiles.find((s: any) => (s.icon_key || s.platform_name || '').toLowerCase().includes('github'))?.profile_url ||
+    profile?.github_url ||
+    '';
+  const ghUsername = ghUrl.replace(/^https?:\/\/(www\.)?github\.com\//, '').split('/')[0] || 'Yash-Marathe91';
+
+  const lcUrl =
+    socialProfiles.find((s: any) => (s.icon_key || s.platform_name || '').toLowerCase().includes('leetcode'))?.profile_url ||
+    '';
+  const lcMatch = lcUrl.match(/leetcode\.com\/(?:u\/)?([^/?#]+)/i);
+  const lcUsername = lcMatch?.[1] || 'yash_still_exists';
+
+  const milestoneCount = achievements.filter(a => ['Open Source', 'Internship'].includes(a.type)).length;
+  const credentialCount = achievements.filter(a => Boolean(a.image)).length;
 
   return (
     <main className="relative min-h-screen flex flex-col items-center overflow-x-hidden">
@@ -319,7 +370,7 @@ export default async function Home() {
             {heroBio}
           </p>
         )}
-        <div className="mt-7 sm:mt-10 flex flex-col sm:flex-row gap-3 sm:gap-5 font-mono text-xs sm:text-sm tracking-widest w-full sm:w-auto">
+        <div className="mt-7 sm:mt-10 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4 font-mono text-xs sm:text-sm tracking-widest w-full sm:w-auto">
           <Link
             href="#projects"
             className="magnetic group flex items-center justify-center gap-2 bg-primary-container text-on-primary-container px-5 py-3 sm:px-7 sm:py-4 uppercase hover:bg-primary transition-colors w-full sm:w-auto text-center"
@@ -327,16 +378,7 @@ export default async function Home() {
             View Projects <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
           {profile?.resume_file_url ? (
-            <a
-              href={profile.resume_file_url}
-              target="_blank"
-              rel="noreferrer"
-              data-track-type="resume_download"
-              data-track-target="Hero Resume PDF"
-              className="magnetic flex items-center justify-center gap-2 border border-border-glass text-on-surface px-5 py-3 sm:px-7 sm:py-4 uppercase hover:bg-surface-elevated transition-colors w-full sm:w-auto text-center"
-            >
-              <Terminal className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Download Resume
-            </a>
+            <ResumeModalButton url={profile.resume_file_url} />
           ) : (
             <Link
               href="#contact"
@@ -344,6 +386,9 @@ export default async function Home() {
             >
               <Terminal className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Initialize Contact
             </Link>
+          )}
+          {profile?.contact_email && (
+            <CopyEmailButton email={profile.contact_email} />
           )}
         </div>
 
@@ -366,6 +411,60 @@ export default async function Home() {
           ))}
         </div>
       </KineticHeroStage>
+
+      {/* Education & Quick Portfolio Stats Strip */}
+      <section className="w-full py-8 sm:py-10 px-4 sm:px-8 md:px-24 border-b border-border-glass bg-background">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          <div className="border border-border-glass bg-surface-elevated/40 p-3.5 sm:p-5 flex flex-col gap-1.5 col-span-2 lg:col-span-1">
+            <span className="text-[10px] sm:text-xs font-mono uppercase text-primary flex items-center gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5 shrink-0" /> Education
+            </span>
+            <p className="text-sm sm:text-base font-heading uppercase text-foreground leading-snug">
+              {profile?.education_degree || "B.Tech in Computer Science"}
+            </p>
+            <p className="text-[11px] font-mono text-on-surface-variant truncate">
+              {profile?.education_school || "Guru Nanak University"}
+              {profile?.education_period ? ` • ${profile.education_period}` : ""}
+            </p>
+          </div>
+
+          <div className="border border-border-glass bg-surface-elevated/40 p-3.5 sm:p-5 flex flex-col gap-1">
+            <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
+              <FolderGit2 className="w-3.5 h-3.5 text-primary shrink-0" /> Projects
+            </span>
+            <span className="text-2xl sm:text-3xl font-heading text-foreground">
+              {projects.length}+
+            </span>
+            <span className="text-[10px] sm:text-[11px] font-mono text-on-surface-variant">
+              Production &amp; AI Systems
+            </span>
+          </div>
+
+          <div className="border border-border-glass bg-surface-elevated/40 p-3.5 sm:p-5 flex flex-col gap-1">
+            <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
+              <Briefcase className="w-3.5 h-3.5 text-primary shrink-0" /> Experience
+            </span>
+            <span className="text-2xl sm:text-3xl font-heading text-foreground">
+              {milestoneCount}
+            </span>
+            <span className="text-[10px] sm:text-[11px] font-mono text-on-surface-variant">
+              Internships &amp; Open Source
+            </span>
+          </div>
+
+          <div className="border border-border-glass bg-surface-elevated/40 p-3.5 sm:p-5 flex flex-col gap-1 col-span-2 lg:col-span-1">
+            <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5 text-primary shrink-0" /> Credentials
+            </span>
+            <span className="text-2xl sm:text-3xl font-heading text-foreground">
+              {credentialCount}+
+            </span>
+            <span className="text-[10px] sm:text-[11px] font-mono text-on-surface-variant">
+              Certificates &amp; Badges
+            </span>
+          </div>
+        </div>
+      </section>
 
       {/* Projects Section */}
       <section id="projects" className="w-full py-14 sm:py-24 lg:py-32 px-4 sm:px-8 md:px-24 border-b border-border-glass bg-surface">
@@ -410,6 +509,8 @@ export default async function Home() {
               </div>
             ))}
           </div>
+
+          <CodingTelemetry githubUsername={ghUsername} leetcodeUsername={lcUsername} />
         </Reveal>
       </section>
 
@@ -432,6 +533,8 @@ export default async function Home() {
               />
             ))}
           </div>
+
+          <CodingTelemetry githubUsername={ghUsername} leetcodeUsername={lcUsername} />
         </Reveal>
       </section>
 
@@ -449,7 +552,7 @@ export default async function Home() {
       {/* Contact Section */}
       <section id="contact" className="w-full py-14 sm:py-24 lg:py-32 px-4 sm:px-8 md:px-24 bg-surface-dim border-b border-border-glass">
         <Reveal className="flex flex-col gap-8 sm:gap-14 max-w-7xl mx-auto items-center">
-          <ContactForm />
+          <ContactForm contactEmail={profile?.contact_email || ''} />
         </Reveal>
       </section>
 

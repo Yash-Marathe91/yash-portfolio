@@ -12,6 +12,7 @@ const navItems = [
   { name: 'PROJECTS', href: '#projects', symbol: './' },
   { name: 'SKILLS', href: '#skills', symbol: '{}' },
   { name: 'ACHIEVEMENTS', href: '#achievements', symbol: '[]' },
+  { name: 'CERTIFICATES', href: '#certifications', symbol: '<>' },
   { name: 'CONTACT', href: '#contact', symbol: '->' },
 ];
 
@@ -82,7 +83,7 @@ export default function Navbar() {
         </div>
         
         {/* Navigation Links - Desktop Center */}
-        <div className="hidden lg:flex flex-1 justify-center gap-8 items-center">
+        <div className="hidden lg:flex flex-1 justify-center gap-5 xl:gap-7 items-center">
           {navItems.map((item) => {
             const isActive = activeSection === item.href.substring(1);
             return (
