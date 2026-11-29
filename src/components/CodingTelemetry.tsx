@@ -1,4 +1,4 @@
-import { Code2, Star, GitBranch, Trophy } from "lucide-react";
+import { Code2, Star, GitBranch, Trophy, GitCommitHorizontal, Users, Flame } from "lucide-react";
 
 interface CodingTelemetryProps {
   githubUsername?: string;
@@ -16,17 +16,44 @@ async function fetchGitHubTelemetry(username: string) {
       headers["Authorization"] = `Bearer ${process.env.GITHUB_TOKEN}`;
     }
 
-    const [userRes, reposRes] = await Promise.all([
+    const [userRes, reposRes, gqlRes] = await Promise.all([
       fetch(`https://api.github.com/users/${username}`, {
         headers,
         next: { revalidate: 3600 },
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(4000),
       }),
       fetch(`https://api.github.com/users/${username}/repos?per_page=100&sort=updated`, {
         headers,
         next: { revalidate: 3600 },
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(4000),
       }),
+      process.env.GITHUB_TOKEN
+        ? fetch("https://api.github.com/graphql", {
+            method: "POST",
+            headers: {
+              ...headers,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              query: `
+                query($login: String!) {
+                  user(login: $login) {
+                    contributionsCollection {
+                      contributionCalendar {
+                        totalContributions
+                      }
+                      totalCommitContributions
+                      totalPullRequestContributions
+                    }
+                  }
+                }
+              `,
+              variables: { login: username },
+            }),
+            next: { revalidate: 3600 },
+            signal: AbortSignal.timeout(4000),
+          }).catch(() => null)
+        : Promise.resolve(null),
     ]);
 
     if (!userRes.ok) return null;
@@ -34,27 +61,51 @@ async function fetchGitHubTelemetry(username: string) {
     const repos = reposRes.ok ? await reposRes.json() : [];
 
     let totalStars = 0;
+    let totalForks = 0;
     const langCounts = new Map<string, number>();
 
     if (Array.isArray(repos)) {
       repos.forEach((r: any) => {
         totalStars += r.stargazers_count || 0;
+        totalForks += r.forks_count || 0;
         if (r.language) {
           langCounts.set(r.language, (langCounts.get(r.language) || 0) + 1);
         }
       });
     }
 
+    const totalLangRepos = Array.from(langCounts.values()).reduce((a, b) => a + b, 0) || 1;
     const topLanguages = Array.from(langCounts.entries())
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([lang]) => lang);
+      .slice(0, 4)
+      .map(([lang, count]) => ({
+        name: lang,
+        pct: Math.max(4, Math.round((count / totalLangRepos) * 100)),
+      }));
+
+    let yearlyContributions: number | null = null;
+    let totalPRs: number | null = null;
+    if (gqlRes && gqlRes.ok) {
+      try {
+        const gqlJson = await gqlRes.json();
+        const cc = gqlJson?.data?.user?.contributionsCollection;
+        if (cc?.contributionCalendar?.totalContributions !== undefined) {
+          yearlyContributions = cc.contributionCalendar.totalContributions;
+          totalPRs = cc.totalPullRequestContributions ?? null;
+        }
+      } catch {
+        // Ignore GraphQL parse error
+      }
+    }
 
     return {
       publicRepos: user.public_repos ?? 0,
       followers: user.followers ?? 0,
       totalStars,
+      totalForks,
       topLanguages,
+      yearlyContributions,
+      totalPRs,
     };
   } catch {
     return null;
@@ -63,12 +114,36 @@ async function fetchGitHubTelemetry(username: string) {
 
 async function fetchLeetCodeTelemetry(username: string) {
   if (!username) return null;
+
+  // 1. Try public JSON mirror first (works cleanly from serverless/datacenter IPs)
+  try {
+    const mirrorRes = await fetch(`https://leetcode-stats-api.herokuapp.com/${username}`, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (mirrorRes.ok) {
+      const data = await mirrorRes.json();
+      if (data?.status === "success" && typeof data.totalSolved === "number") {
+        return {
+          all: data.totalSolved,
+          easy: data.easySolved ?? 0,
+          medium: data.mediumSolved ?? 0,
+          hard: data.hardSolved ?? 0,
+        };
+      }
+    }
+  } catch {
+    // Fall through to GraphQL
+  }
+
+  // 2. Fallback to LeetCode GraphQL
   try {
     const res = await fetch("https://leetcode.com/graphql", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "User-Agent": "yash-portfolio",
+        "User-Agent": "Mozilla/5.0",
+        Referer: "https://leetcode.com",
       },
       body: JSON.stringify({
         query: `
@@ -127,10 +202,10 @@ export default async function CodingTelemetry({
           <div className="flex flex-wrap items-center gap-1.5">
             {gh.topLanguages.map((lang) => (
               <span
-                key={lang}
+                key={lang.name}
                 className="text-[10px] font-mono uppercase px-2 py-0.5 bg-background border border-border-glass text-on-surface-variant"
               >
-                {lang}
+                {lang.name} <span className="text-primary">{lang.pct}%</span>
               </span>
             ))}
           </div>
@@ -142,46 +217,96 @@ export default async function CodingTelemetry({
           <>
             <div className="border border-border-glass/70 bg-background/60 p-3 sm:p-4 flex flex-col gap-1">
               <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
-                <GitBranch className="w-3.5 h-3.5 text-primary" /> Public Repos
+                <GitBranch className="w-3.5 h-3.5 text-primary shrink-0" /> Public Repos
               </span>
               <span className="text-xl sm:text-2xl font-heading text-foreground">
                 {gh.publicRepos}
               </span>
             </div>
+
             <div className="border border-border-glass/70 bg-background/60 p-3 sm:p-4 flex flex-col gap-1">
               <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
-                <Star className="w-3.5 h-3.5 text-primary" /> GitHub Stars
+                <Star className="w-3.5 h-3.5 text-primary shrink-0" /> Stars &amp; Forks
               </span>
               <span className="text-xl sm:text-2xl font-heading text-foreground">
                 {gh.totalStars}
+                <span className="text-xs font-mono text-on-surface-variant ml-2 font-normal">
+                  / {gh.totalForks} forks
+                </span>
               </span>
             </div>
+
+            {gh.yearlyContributions !== null ? (
+              <div className="border border-border-glass/70 bg-background/60 p-3 sm:p-4 flex flex-col gap-1">
+                <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
+                  <Flame className="w-3.5 h-3.5 text-primary shrink-0" /> 1Y Contributions
+                </span>
+                <span className="text-xl sm:text-2xl font-heading text-foreground">
+                  {gh.yearlyContributions}
+                  {gh.totalPRs !== null && (
+                    <span className="text-xs font-mono text-on-surface-variant ml-2 font-normal">
+                      / {gh.totalPRs} PRs
+                    </span>
+                  )}
+                </span>
+              </div>
+            ) : (
+              <div className="border border-border-glass/70 bg-background/60 p-3 sm:p-4 flex flex-col gap-1">
+                <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-primary shrink-0" /> GH Followers
+                </span>
+                <span className="text-xl sm:text-2xl font-heading text-foreground">
+                  {gh.followers}
+                </span>
+              </div>
+            )}
           </>
         )}
 
-        {lc && (
-          <>
-            <div className="border border-border-glass/70 bg-background/60 p-3 sm:p-4 flex flex-col gap-1">
-              <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
-                <Code2 className="w-3.5 h-3.5 text-primary" /> LeetCode Solved
-              </span>
-              <span className="text-xl sm:text-2xl font-heading text-foreground">
-                {lc.all}
-              </span>
-            </div>
-            <div className="border border-border-glass/70 bg-background/60 p-3 sm:p-4 flex flex-col gap-1">
-              <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5 text-primary" /> DSA Breakdown
-              </span>
-              <span className="text-xs sm:text-sm font-mono text-on-surface mt-1">
-                <span className="text-emerald-400">{lc.easy}E</span> •{" "}
-                <span className="text-amber-400">{lc.medium}M</span> •{" "}
-                <span className="text-primary">{lc.hard}H</span>
-              </span>
-            </div>
-          </>
-        )}
+        {lc ? (
+          <div className="border border-border-glass/70 bg-background/60 p-3 sm:p-4 flex flex-col gap-1">
+            <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
+              <Code2 className="w-3.5 h-3.5 text-primary shrink-0" /> LeetCode ({lc.all})
+            </span>
+            <span className="text-xs sm:text-sm font-mono text-on-surface mt-1.5">
+              <span className="text-emerald-400">{lc.easy}E</span> •{" "}
+              <span className="text-amber-400">{lc.medium}M</span> •{" "}
+              <span className="text-primary">{lc.hard}H</span>
+            </span>
+          </div>
+        ) : gh ? (
+          <div className="border border-border-glass/70 bg-background/60 p-3 sm:p-4 flex flex-col gap-1">
+            <span className="text-[10px] sm:text-xs font-mono uppercase text-on-surface-variant flex items-center gap-1.5">
+              <GitCommitHorizontal className="w-3.5 h-3.5 text-primary shrink-0" /> Top Stack
+            </span>
+            <span className="text-sm sm:text-base font-heading uppercase text-foreground mt-0.5 truncate">
+              {gh.topLanguages[0]?.name || "Full Stack"}
+            </span>
+          </div>
+        ) : null}
       </div>
+
+      {/* Language Distribution Bar */}
+      {gh && gh.topLanguages.length > 0 && (
+        <div className="w-full h-1.5 bg-background border border-border-glass/60 flex overflow-hidden">
+          {gh.topLanguages.map((lang, idx) => {
+            const shades = [
+              "bg-primary-container",
+              "bg-primary",
+              "bg-primary/60",
+              "bg-on-surface-variant/40",
+            ];
+            return (
+              <div
+                key={lang.name}
+                style={{ width: `${lang.pct}%` }}
+                className={`${shades[idx % shades.length]} h-full transition-all`}
+                title={`${lang.name}: ${lang.pct}%`}
+              />
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
