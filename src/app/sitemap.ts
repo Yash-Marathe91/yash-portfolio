@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next';
+import { getSiteUrl } from '@/lib/site-url';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://yashmarathe.dev';
+  const baseUrl = getSiteUrl();
   const currentDate = new Date().toISOString();
 
   return [
@@ -40,12 +41,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: currentDate,
       changeFrequency: 'monthly',
       priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/system-auth`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly',
-      priority: 0.3,
     },
   ];
 }

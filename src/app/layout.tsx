@@ -5,8 +5,9 @@ import { CommandPalette } from "@/components/CommandPalette";
 import AiAssistant from "@/components/AiAssistant";
 import SudoTerminal from "@/components/SudoTerminal";
 import Navbar from "@/components/Navbar";
+import { getSiteUrl } from "@/lib/site-url";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://yashmarathe.dev';
+const siteUrl = getSiteUrl();
 
 export const viewport: Viewport = {
   themeColor: '#060608',

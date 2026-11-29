@@ -155,9 +155,54 @@ function getMilestoneProjects(item: any, allProjects: any[]) {
   );
 }
 import { createClient } from '@/lib/supabase/server';
+import type { Metadata } from 'next';
+import { getSiteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from('profile_settings')
+    .select('full_name, hero_title, bio')
+    .order('id', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  const name = profile?.full_name || 'Yash Marathe';
+  const role = profile?.hero_title || 'AI Systems Engineer & Full Stack Developer';
+  const description =
+    profile?.bio ||
+    'Official engineering portfolio featuring scalable architectures, AI systems, and interactive credentials.';
+  const title = `${name} | ${role}`;
+  const siteUrl = getSiteUrl();
+
+  return {
+    title,
+    description,
+    alternates: { canonical: siteUrl },
+    openGraph: {
+      title,
+      description,
+      url: siteUrl,
+      images: [
+        {
+          url: '/yash-monogram.png',
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/yash-monogram.png'],
+    },
+  };
+}
 
 export default async function Home() {
   const supabase = await createClient();

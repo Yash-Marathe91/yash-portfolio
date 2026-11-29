@@ -1,19 +1,20 @@
 import { MetadataRoute } from 'next';
+import { getSiteUrl } from '@/lib/site-url';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://yashmarathe.dev';
+  const baseUrl = getSiteUrl();
 
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/admin/*', '/api/', '/api/*'],
+        disallow: ['/admin/', '/admin/*', '/api/', '/api/*', '/system-auth'],
       },
       {
         userAgent: 'Googlebot',
         allow: '/',
-        disallow: ['/admin/', '/admin/*', '/api/', '/api/*'],
+        disallow: ['/admin/', '/admin/*', '/api/', '/api/*', '/system-auth'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
