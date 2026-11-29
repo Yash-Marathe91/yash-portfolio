@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Loader2, Plus, Trash2, Database, Save, ArrowUp, ArrowDown } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useAdminToast } from '@/components/admin/AdminToast';
 
 export default function SkillsManager() {
+  const { showToast, ToastContainer } = useAdminToast();
   const [categories, setCategories] = useState<any[]>([]);
   const [skills, setSkills] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -67,9 +69,10 @@ export default function SkillsManager() {
       setCategories([...categories, data]);
       setNewCategoryName('');
       if (!newSkill.category_id) setNewSkill({ ...newSkill, category_id: data.id });
+      showToast('Category added!');
     } catch (error) {
       console.error("Error adding category:", error);
-      alert("Failed to add category.");
+      showToast("Failed to add category.", "error");
     }
   };
 
@@ -99,7 +102,7 @@ export default function SkillsManager() {
       );
     } catch (error) {
       console.error("Error reordering categories:", error);
-      alert("Failed to save category order.");
+      showToast("Failed to save category order.", "error");
       fetchData();
     }
   };
@@ -130,9 +133,10 @@ export default function SkillsManager() {
       if (error) throw error;
       setSkills([...skills, data]);
       setNewSkill({ ...newSkill, name: '', icon_name: '' }); // Reset form but keep category
+      showToast('Skill added!');
     } catch (error) {
       console.error("Error adding skill:", error);
-      alert("Failed to add skill.");
+      showToast("Failed to add skill.", "error");
     }
   };
 
@@ -156,6 +160,7 @@ export default function SkillsManager() {
 
   return (
     <div className="max-w-6xl mx-auto flex flex-col gap-8">
+      <ToastContainer />
       {/* Header */}
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-heading uppercase text-foreground flex items-center gap-3">

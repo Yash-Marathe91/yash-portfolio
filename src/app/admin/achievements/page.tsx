@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Loader2, Plus, Trash2, Award, Save, Edit, ExternalLink, Image as ImageIcon, ArrowUp, ArrowDown, UploadCloud, Link2, Check, X } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useAdminToast } from '@/components/admin/AdminToast';
 
 export default function AchievementsManager() {
+  const { showToast, ToastContainer } = useAdminToast();
   const [achievements, setAchievements] = useState<any[]>([]);
   const [projectsList, setProjectsList] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -89,7 +91,7 @@ export default function AchievementsManager() {
       setFormData({ ...formData, image_url: publicUrl });
     } catch (error) {
       console.error("Error uploading image:", error);
-      alert("Failed to upload image.");
+      showToast("Failed to upload image.", "error");
     } finally {
       setIsUploading(false);
     }
@@ -155,6 +157,7 @@ export default function AchievementsManager() {
       bulkQueue.forEach(item => URL.revokeObjectURL(item.preview));
       setBulkQueue([]);
       setBulkProgress(`Done! Added ${rowsToInsert.length} items.`);
+      showToast(`Added ${rowsToInsert.length} items!`);
       await fetchData();
       setTimeout(() => {
         setBulkProgress(null);
@@ -162,7 +165,7 @@ export default function AchievementsManager() {
       }, 2000);
     } catch (error) {
       console.error("Bulk upload failed:", error);
-      alert("Bulk upload failed. Make sure the SQL type constraint migration was run.");
+      showToast("Bulk upload failed. Make sure the SQL type constraint migration was run.", "error");
       setBulkProgress(null);
     }
   };
@@ -180,10 +183,11 @@ export default function AchievementsManager() {
         prev.map(a => (a.id === id ? { ...a, credential_url: nextUrl || null } : a))
       );
       setSavedUrlId(id);
+      showToast("Verification link updated!");
       setTimeout(() => setSavedUrlId(null), 2000);
     } catch (error) {
       console.error("Error updating verification link:", error);
-      alert("Failed to update verification link.");
+      showToast("Failed to update verification link.", "error");
     } finally {
       setSavingUrlId(null);
     }
@@ -216,9 +220,10 @@ export default function AchievementsManager() {
 
       await fetchData();
       resetForm();
+      showToast("Achievement saved!");
     } catch (error) {
       console.error("Error saving achievement:", error);
-      alert("Failed to save achievement.");
+      showToast("Failed to save achievement.", "error");
     } finally {
       setIsSaving(false);
     }
@@ -301,7 +306,7 @@ export default function AchievementsManager() {
       if (error) throw error;
     } catch (e) {
       console.error("Failed to reorder", e);
-      alert("Failed to save order. Make sure you have added the 'order_index' column in Supabase!");
+      showToast("Failed to save order. Check order_index column in Supabase.", "error");
       fetchData();
     }
   };
@@ -322,6 +327,7 @@ export default function AchievementsManager() {
 
   return (
     <div className="max-w-6xl mx-auto flex flex-col gap-8">
+      <ToastContainer />
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div className="flex flex-col gap-2">

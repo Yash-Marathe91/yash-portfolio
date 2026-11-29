@@ -5,8 +5,10 @@ import { createClient } from '@/lib/supabase/client';
 import { Loader2, UploadCloud, Save, UserCircle, FileText, CheckCircle2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SocialProfilesManager from '@/components/admin/SocialProfilesManager';
+import { useAdminToast } from '@/components/admin/AdminToast';
 
 export default function ProfileManager() {
+  const { showToast, ToastContainer } = useAdminToast();
   const [profile, setProfile] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -38,7 +40,10 @@ export default function ProfileManager() {
         availability_status: '',
         avatar_url: '',
         orbit_text: '',
-        badge_subtitle: ''
+        badge_subtitle: '',
+        education_degree: '',
+        education_school: '',
+        education_period: ''
       });
     } catch (error) {
       console.error("Error fetching profile:", error);
@@ -70,7 +75,10 @@ export default function ProfileManager() {
             availability_status: profile.availability_status,
             avatar_url: profile.avatar_url || null,
             orbit_text: profile.orbit_text || null,
-            badge_subtitle: profile.badge_subtitle || null
+            badge_subtitle: profile.badge_subtitle || null,
+            education_degree: profile.education_degree || null,
+            education_school: profile.education_school || null,
+            education_period: profile.education_period || null
           })
           .eq('id', profile.id);
 
@@ -88,7 +96,10 @@ export default function ProfileManager() {
             availability_status: profile.availability_status,
             avatar_url: profile.avatar_url || null,
             orbit_text: profile.orbit_text || null,
-            badge_subtitle: profile.badge_subtitle || null
+            badge_subtitle: profile.badge_subtitle || null,
+            education_degree: profile.education_degree || null,
+            education_school: profile.education_school || null,
+            education_period: profile.education_period || null
           }])
           .select()
           .single();
@@ -97,11 +108,12 @@ export default function ProfileManager() {
         if (data) setProfile(data);
       }
       setSuccessMsg("Profile information updated successfully!");
+      showToast("Profile information updated successfully!");
       
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (error) {
       console.error("Error saving profile:", error);
-      alert("Failed to save profile. Check console for details.");
+      showToast("Failed to save profile. Check console or SQL columns.", "error");
     } finally {
       setIsSaving(false);
     }
@@ -123,10 +135,10 @@ export default function ProfileManager() {
         .from('portfolio-assets')
         .getPublicUrl(filePath);
       setProfile({ ...profile, avatar_url: publicUrl });
-      setSuccessMsg('Hero photo uploaded! Click "Save Changes" to publish.');
+      showToast('Hero photo uploaded! Click "Save Changes" to publish.');
     } catch (error) {
       console.error('Error uploading hero photo:', error);
-      alert('Failed to upload hero photo.');
+      showToast('Failed to upload hero photo.', 'error');
     } finally {
       setIsUploading(false);
     }
@@ -168,12 +180,11 @@ export default function ProfileManager() {
       if (updateError) throw updateError;
 
       setProfile({ ...profile, resume_file_url: publicUrl, resume_last_updated: new Date().toISOString() });
-      setSuccessMsg("Resume uploaded successfully!");
-      setTimeout(() => setSuccessMsg(null), 3000);
+      showToast("Resume uploaded successfully!");
       
     } catch (error) {
       console.error("Error uploading resume:", error);
-      alert("Failed to upload resume. Did you create the 'portfolio-assets' bucket and set it to public?");
+      showToast("Failed to upload resume. Check portfolio-assets bucket permissions.", "error");
     } finally {
       setIsUploading(false);
     }
@@ -370,6 +381,42 @@ export default function ProfileManager() {
           </div>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="flex flex-col gap-2">
+            <label className="text-xs uppercase text-on-surface-variant tracking-wider">Education Degree</label>
+            <input
+              type="text"
+              name="education_degree"
+              value={profile.education_degree || ''}
+              onChange={handleChange}
+              placeholder="e.g. B.Tech in Computer Science"
+              className="bg-background border border-border-glass px-4 py-3 text-sm focus:outline-none focus:border-primary-container transition-colors"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-xs uppercase text-on-surface-variant tracking-wider">University / College</label>
+            <input
+              type="text"
+              name="education_school"
+              value={profile.education_school || ''}
+              onChange={handleChange}
+              placeholder="e.g. Guru Nanak University"
+              className="bg-background border border-border-glass px-4 py-3 text-sm focus:outline-none focus:border-primary-container transition-colors"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-xs uppercase text-on-surface-variant tracking-wider">Period / Year</label>
+            <input
+              type="text"
+              name="education_period"
+              value={profile.education_period || ''}
+              onChange={handleChange}
+              placeholder="e.g. 2022 - 2026"
+              className="bg-background border border-border-glass px-4 py-3 text-sm focus:outline-none focus:border-primary-container transition-colors"
+            />
+          </div>
+        </div>
+
         <h2 className="text-xl font-heading uppercase mt-4">Contact & Social Links</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -419,6 +466,7 @@ export default function ProfileManager() {
 
       {/* Platform Profiles & Custom PNG Logos */}
       <SocialProfilesManager />
+      <ToastContainer />
     </div>
   );
 }

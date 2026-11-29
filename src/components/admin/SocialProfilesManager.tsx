@@ -15,6 +15,7 @@ import {
   Image as ImageIcon,
   ExternalLink,
 } from 'lucide-react';
+import { useAdminToast } from './AdminToast';
 
 export interface SocialProfile {
   id: string;
@@ -28,6 +29,7 @@ export interface SocialProfile {
 }
 
 export default function SocialProfilesManager() {
+  const { showToast, ToastContainer } = useAdminToast();
   const supabase = createClient();
   const [profiles, setProfiles] = useState<SocialProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -103,7 +105,7 @@ export default function SocialProfilesManager() {
       showNotice('Logo uploaded! Click "Add Platform" to save.');
     } catch (err) {
       console.error('Logo upload failed:', err);
-      alert('Failed to upload PNG logo. Check portfolio-assets bucket permissions.');
+      showToast('Failed to upload PNG logo. Check portfolio-assets bucket permissions.', 'error');
     } finally {
       setIsUploadingNew(false);
       e.target.value = '';
@@ -132,7 +134,7 @@ export default function SocialProfilesManager() {
       showNotice('Platform PNG logo updated!');
     } catch (err) {
       console.error('Logo update failed:', err);
-      alert('Failed to upload PNG logo.');
+      showToast('Failed to upload PNG logo.', 'error');
     } finally {
       setUploadingId(null);
       e.target.value = '';
@@ -176,7 +178,7 @@ export default function SocialProfilesManager() {
       }
     } catch (err) {
       console.error('Error adding social profile:', err);
-      alert('Failed to add platform profile. Make sure the social_profiles table exists.');
+      showToast('Failed to add platform profile. Make sure social_profiles table exists.', 'error');
     } finally {
       setIsAdding(false);
     }
@@ -212,7 +214,7 @@ export default function SocialProfilesManager() {
       showNotice(`${item.platform_name} updated!`);
     } catch (err) {
       console.error('Error updating social profile:', err);
-      alert('Failed to update platform profile.');
+      showToast('Failed to update platform profile.', 'error');
     } finally {
       setSavingId(null);
     }
@@ -227,12 +229,13 @@ export default function SocialProfilesManager() {
       showNotice(`${name} removed.`);
     } catch (err) {
       console.error('Error deleting social profile:', err);
-      alert('Failed to delete platform profile.');
+      showToast('Failed to delete platform profile.', 'error');
     }
   };
 
   return (
     <div id="social-profiles" className="bg-surface border border-border-glass p-6 md:p-8 flex flex-col gap-6 relative overflow-hidden">
+      <ToastContainer />
       <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-glass pb-4">

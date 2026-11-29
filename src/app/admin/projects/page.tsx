@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Loader2, Plus, Trash2, FolderKanban, Save, Edit, ExternalLink, Image as ImageIcon, ArrowUp, ArrowDown, X } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useAdminToast } from '@/components/admin/AdminToast';
 
 export default function ProjectsManager() {
+  const { showToast, ToastContainer } = useAdminToast();
   const [projects, setProjects] = useState<any[]>([]);
   const [skills, setSkills] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -95,9 +97,10 @@ export default function ProjectsManager() {
         .getPublicUrl(filePath);
 
       setFormData({ ...formData, thumbnail_url: publicUrl });
+      showToast("Thumbnail uploaded!");
     } catch (error) {
       console.error("Error uploading thumbnail:", error);
-      alert("Failed to upload image.");
+      showToast("Failed to upload image.", "error");
     } finally {
       setIsUploading(false);
     }
@@ -126,9 +129,10 @@ export default function ProjectsManager() {
         ...prev,
         gallery_urls: [...prev.gallery_urls, ...uploadedUrls]
       }));
+      showToast(`Uploaded ${uploadedUrls.length} gallery image(s)!`);
     } catch (error) {
       console.error("Error uploading gallery images:", error);
-      alert("Failed to upload gallery image(s).");
+      showToast("Failed to upload gallery image(s).", "error");
     } finally {
       setIsUploading(false);
       e.target.value = '';
@@ -161,7 +165,7 @@ export default function ProjectsManager() {
       );
     } catch (error) {
       console.error("Error reordering projects:", error);
-      alert("Failed to save project order.");
+      showToast("Failed to save project order.", "error");
       fetchData();
     }
   };
@@ -229,9 +233,10 @@ export default function ProjectsManager() {
 
       await fetchData(); // Refresh data
       resetForm();
+      showToast("Project saved!");
     } catch (error) {
       console.error("Error saving project:", error);
-      alert("Failed to save project. Ensure slug is unique.");
+      showToast("Failed to save project. Ensure slug is unique.", "error");
     } finally {
       setIsSaving(false);
     }
@@ -287,6 +292,7 @@ export default function ProjectsManager() {
 
   return (
     <div className="max-w-6xl mx-auto flex flex-col gap-8">
+      <ToastContainer />
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div className="flex flex-col gap-2">
